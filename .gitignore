@@ -1,0 +1,31 @@
+# --- Secrets: never commit these ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Uploaded / generated data (synthetic, but still kept out of Git) ---
+data/uploads/
+data/vectorstore/
+*.log
+
+# --- Frontend (added in Sprint 11) ---
+node_modules/
+dist/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

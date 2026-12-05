@@ -1,0 +1,8 @@
+# MortgageMate AI - Python dependencies.
+# Rule: a package is added here only in the sprint that actually needs it,
+# with a pinned version, so every machine installs the same thing.
+#
+# Sprint 0-2: standard library only (nothing to install yet).
+# Sprint 3 will add: fastapi, uvicorn, pydantic
+# Sprint 4 will add: sqlalchemy, alembic, psycopg
+# Sprint 10 will add: pytest (dev tooling may move to a separate file)
