@@ -1,49 +1,41 @@
 # Sprint Status
 
 ## Completed sprints
-None yet.
+
+### Sprint 0: environment, Git, Python setup and architecture (closed 2026-12-15)
+- Python 3.12.10, Git repo at `C:\Users\Lenovo\Projects\mortgagemate-ai`, `.venv`, `.env` (ignored).
+- `.gitignore`, `.env.example`, `requirements.txt`, 7 documentation files.
+- Check questions: 5 fundamentals + 2 follow-ups answered, reviewed in INTERVIEW_PREPARATION.md.
+  - Follow-up A (leaked key): ✅ revoke/rotate the key. Missed: also `git rm --cached .env`
+    and add it to `.gitignore`.
+  - Follow-up B (venv for Python 3.9): ✅ a venv can't change the Python version.
 
 ## Current sprint
-**Sprint 0: environment, Git, Python setup and architecture**
+**Sprint 1: Python fundamentals** (branch `sprint-1/python-fundamentals`)
+
+Goal: learn variables, types, lists, dicts, loops, conditionals, functions and
+f-strings by writing the project's first deterministic business rules.
 
 ### Done
-- Inspected the machine: Git 2.46, Node 26, VS Code, winget present.
-- Installed Python 3.12.10 (via winget).
-- Project lives at `C:\Users\Lenovo\Projects\mortgagemate-ai`, branch `sprint-0/setup`.
-- Added `.gitignore`, `.env.example`, `requirements.txt` and the documentation files.
-- Created `.venv`; verified `sys.prefix` points inside `.venv` after activation.
-- Created local `.env` from `.env.example`; verified Git ignores `.env` and `.venv/`.
-- First commit.
+- (in progress)
 
-- Answered the 5 Fundamentals questions (2026-12-15): 3 correct, 1 partial, 1 wrong.
-  Reviewed in INTERVIEW_PREPARATION.md.
+### To do
+- [ ] Exercise: implement `is_income_consistent` in `app/rules.py`.
+- [ ] One short check question.
 
-### To do before closing Sprint 0
-- [ ] Answer the 2 follow-up check questions (`.gitignore` on tracked files, venv vs. Python version).
-- [ ] Fill in the Sprint 0 section of LEARNING_NOTES.md.
-
-## Files created or modified
-`.gitignore`, `.env.example`, `requirements.txt`, `README.md`, `PROJECT_PLAN.md`,
-`ARCHITECTURE.md`, `SPRINT_STATUS.md`, `LEARNING_NOTES.md`,
-`INTERVIEW_PREPARATION.md`, `CHANGELOG.md`
-
-## Concepts learned (verified by questions)
-- Git vs. GitHub.
-- Staging area (`git add`).
-- Why secrets live in `.env` and not in code.
+## Concepts learned (verified)
+- Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
 
 ## Concepts still to practise
-- `.gitignore` does not untrack an already-committed file (`git rm --cached`).
-- A venv isolates packages, not Python versions.
+- Undoing a committed secret: `git rm --cached` + `.gitignore` + rotate the key.
 - Terminal navigation (`cd`, `ls`, knowing which folder you're in).
 
 ## Tests executed
-No code yet. Environment checks run: `python --version` (3.12.10),
-`sys.prefix` inside `.venv`, `git status --ignored` shows `.env` and `.venv/` ignored.
+Sprint 0: environment checks only (`python --version`, `sys.prefix`, `git status --ignored`).
 
 ## Known issues
 - Docker and PostgreSQL not installed (not needed until Sprint 4).
-- The `main` branch has no commits yet; it is created when Sprint 0 is merged.
+- No GitHub remote yet (project is local only).
 
 ## Next steps
-Answer the Sprint 0 questions → review → merge into `main` → Sprint 1.
+Finish the Sprint 1 exercise → Sprint 2 (classes, exceptions, JSON, first Pytest tests).
