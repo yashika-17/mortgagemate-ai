@@ -33,7 +33,16 @@ Model answers are added only after I have attempted each question myself.
 2. One repository for backend and frontend (monorepo) vs. two repos?
 
 ## My answers
-(Write yours here, then ask for review.)
+
+### Sprint 0 Fundamentals (attempted 2026-12-15, reviewed)
+
+| # | My answer (summary) | Review |
+|---|---------------------|--------|
+| 1 | Git stores the project's commits locally; GitHub keeps a copy online as a backup. | ✅ Correct. Add: GitHub is also where teams collaborate (pull requests, code review, CI). Git works fine without it; GitLab/Bitbucket are alternatives. |
+| 2 | I may make 10 changes but only want 5 of them in a commit. | ✅ Correct. Wording: staging picks *changes* for the next commit (not commits). |
+| 3 | Each project gets its own packages, so two projects needing different versions of a package don't break each other. | 🟡 Mostly right. A venv does **not** manage Python versions: it uses whatever Python created it. Different Python versions need the `py` launcher, pyenv or uv. |
+| 4 | Keys cost money; bots scan GitHub and misuse leaked keys. | ✅ Right. Add: Git history keeps a key even after you delete the file, so a leaked key must be **revoked/rotated**. Also, `.env` lets the same code use different settings per machine. |
+| 5 | After adding it to `.gitignore`, Git stops tracking it. | ❌ Wrong. `.gitignore` only affects **untracked** files. A committed file stays tracked until `git rm --cached <file>`, and old versions remain in history. (Verified with a live demo.) |
 
 ## How I explain the project (draft, grows each sprint)
 > "MortgageMate AI is a learning project simulating mortgage document operations.

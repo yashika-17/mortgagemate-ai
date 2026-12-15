@@ -15,8 +15,11 @@ None yet.
 - Created local `.env` from `.env.example`; verified Git ignores `.env` and `.venv/`.
 - First commit.
 
+- Answered the 5 Fundamentals questions (2026-12-15): 3 correct, 1 partial, 1 wrong.
+  Reviewed in INTERVIEW_PREPARATION.md.
+
 ### To do before closing Sprint 0
-- [ ] Answer the 5 Fundamentals questions in INTERVIEW_PREPARATION.md (own words).
+- [ ] Answer the 2 follow-up check questions (`.gitignore` on tracked files, venv vs. Python version).
 - [ ] Fill in the Sprint 0 section of LEARNING_NOTES.md.
 
 ## Files created or modified
@@ -24,11 +27,15 @@ None yet.
 `ARCHITECTURE.md`, `SPRINT_STATUS.md`, `LEARNING_NOTES.md`,
 `INTERVIEW_PREPARATION.md`, `CHANGELOG.md`
 
-## Concepts learned (verified by exercise)
-None verified yet.
+## Concepts learned (verified by questions)
+- Git vs. GitHub.
+- Staging area (`git add`).
+- Why secrets live in `.env` and not in code.
 
 ## Concepts still to practise
-Terminal navigation, Git basics, virtual environments, environment variables.
+- `.gitignore` does not untrack an already-committed file (`git rm --cached`).
+- A venv isolates packages, not Python versions.
+- Terminal navigation (`cd`, `ls`, knowing which folder you're in).
 
 ## Tests executed
 No code yet. Environment checks run: `python --version` (3.12.10),
