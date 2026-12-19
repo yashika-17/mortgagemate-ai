@@ -14,7 +14,7 @@ human-in-the-loop workflow agent.
 
 ## Status
 
-Built in 12 sprints. Sprints 0-5 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
+Built in 12 sprints. Sprints 0-6 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 | Sprint | What it added | State |
 |--------|---------------|-------|
@@ -24,13 +24,15 @@ Built in 12 sprints. Sprints 0-5 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 | 3 | FastAPI: borrower and document-upload API, paging, rule-based review, 198 API tests | done |
 | 4 | SQLAlchemy + Alembic migrations; the same API now runs on a real database (SQLite locally, PostgreSQL in CI); concurrency tests | done |
 | 5 | Document pipeline: read PDFs (text layer, then OCR for scans), rule-based classifier, mismatch and unreadable files flagged for a human | in progress |
-| 6-11 | LLM extraction, RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
+| 6 | LLM structured extraction: the model returns fields with confidence and quotes, and Python checks every value (grounding, types, cross-field sanity) before trusting it; answer-key evaluation | done |
+| 7-11 |  RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
 
 ## What works today
 
 - Rules in plain Python (`app/rules.py`) that flag a loan file for human review. They never decide anything.
 - A web API (`app/main.py`) to create borrowers, upload PDF/PNG/JPEG documents (type, size and file-signature checks), and get a review of each file.
 - Uploaded documents are read (PDF text, or OCR for scans and photos), classified as pay stub / bank statement / W-2 / photo ID with plain rules, and flagged for a human when the type does not match, the text is unreadable, or OCR is missing.
+- An LLM can read a stored document into fields (`POST /borrowers/{id}/documents/{doc_id}/extract`). Every value must be backed by a quote that really appears in the document, or it is withheld and the file is flagged. Off unless model credentials are set.
 - Data can be stored in a database (SQLite or PostgreSQL) with versioned migrations, so it survives restarts.
 - Over 1,100 automated tests, run on every push by GitHub Actions, including against a real PostgreSQL server.
 
@@ -46,6 +48,13 @@ Keep the data in a database instead of memory:
 $env:DATABASE_URL = "sqlite:///mortgagemate.db"
 alembic upgrade head
 python -m uvicorn app.main:app --reload
+```
+
+Turn on LLM field extraction (optional; costs a few cents per document). Either set an API key for this session, or sign in with the `ant` CLI and set `MORTGAGEMATE_USE_LLM=1`:
+
+```powershell
+$env:ANTHROPIC_API_KEY = "...your key, never committed..."
+python -m app.eval_extraction   # grades the model against the answer key first
 ```
 
 Make the fake sample documents (PDF, scanned PDF, PNG; written to `data/samples/`):

@@ -21,6 +21,8 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
+from app.field_extraction import extract_fields
+from app.llm import llm_from_environment
 from app.loader import load_borrowers
 from app.models import Borrower, InvalidBorrowerError
 from app.portfolio import review_flags, summarize
@@ -33,10 +35,11 @@ from app.schemas import (
     DocType,
     DocumentOut,
     DocumentTextOut,
+    ExtractionOut,
     ReviewOut,
     SummaryOut,
 )
-from app.store import BorrowerNotFoundError, DuplicateBorrowerError, InMemoryBorrowerStore
+from app.store import BorrowerNotFoundError, DocumentNotFoundError, DuplicateBorrowerError, InMemoryBorrowerStore
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -49,7 +52,7 @@ FILE_SIGNATURES = {
 }
 
 
-def create_app(seed: bool = False, store=None, ocr=tesseract_ocr) -> FastAPI:
+def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> FastAPI:
     """Build the app.
 
     `store` is where data lives: an InMemoryBorrowerStore (the default) or a
@@ -58,6 +61,9 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr) -> FastAPI:
 
     `ocr` reads the text out of scanned pages. Tests pass a fake one so they do not need
     the real OCR program installed.
+
+    `llm` reads fields out of document text (Sprint 6). None = switched off: the extract endpoint
+    answers 503. Tests pass a fake LLM that returns pre-written answers.
 
     Tests call create_app() to get a fresh empty app each time, so they never
     affect each other.
@@ -69,7 +75,7 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr) -> FastAPI:
 
     app = FastAPI(
         title="MortgageMate AI",
-        version="0.5.0",
+        version="0.6.0",
         description="Synthetic data only. Flags files for human review; never decides a loan.",
     )
 
@@ -153,24 +159,61 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr) -> FastAPI:
         find_borrower(borrower_id)
         return store.documents_for(borrower_id)
 
-    @app.get("/borrowers/{borrower_id}/documents/{document_id}/text", response_model=DocumentTextOut)
-    def document_text(borrower_id: str, document_id: str):
+    def find_document(borrower_id: str, document_id: str):
         find_borrower(borrower_id)
         for document in store.documents_for(borrower_id):
             if document.document_id == document_id:
-                return {
-                    "document_id": document.document_id,
-                    "extraction_method": document.extraction_method,
-                    "text": document.extracted_text,
-                }
+                return document
         raise HTTPException(status_code=404, detail=f"document {document_id} not found")
+
+    def extraction_out(document) -> dict:
+        return {
+            "document_id": document.document_id,
+            "status": document.fields_status,
+            "model": document.fields_model,
+            "fields": document.fields or {},
+            "reasons": document.fields_reasons,
+        }
+
+    @app.get("/borrowers/{borrower_id}/documents/{document_id}/text", response_model=DocumentTextOut)
+    def document_text(borrower_id: str, document_id: str):
+        document = find_document(borrower_id, document_id)
+        return {
+            "document_id": document.document_id,
+            "extraction_method": document.extraction_method,
+            "text": document.extracted_text,
+        }
+
+    @app.post("/borrowers/{borrower_id}/documents/{document_id}/extract", response_model=ExtractionOut)
+    async def extract_document_fields(borrower_id: str, document_id: str):
+        """Have the LLM read this document's text into fields. Costs money, so it is an explicit action."""
+        document = find_document(borrower_id, document_id)
+        if llm is None:
+            raise HTTPException(status_code=503, detail="field extraction is not configured (no model credentials)")
+        if not document.extracted_text.strip():
+            raise HTTPException(status_code=409, detail="this document has no text to read (see its review reasons)")
+        # The model call takes seconds: run it in a worker thread so the server stays responsive.
+        result = await run_in_threadpool(extract_fields, document.extracted_text, document.doc_type, llm)
+        try:
+            saved = store.save_extraction(borrower_id, document_id, result)
+        except DocumentNotFoundError:
+            raise HTTPException(status_code=404, detail=f"document {document_id} not found") from None
+        return extraction_out(saved)
+
+    @app.get("/borrowers/{borrower_id}/documents/{document_id}/fields", response_model=ExtractionOut)
+    def document_fields(borrower_id: str, document_id: str):
+        return extraction_out(find_document(borrower_id, document_id))
 
     # ---- review (our rules from rules.py / portfolio.py) --------------------
     @app.get("/borrowers/{borrower_id}/review", response_model=ReviewOut)
     def review_borrower(borrower_id: str) -> dict:
         borrower = find_borrower(borrower_id)
         flags = review_flags(borrower)
-        flagged_documents = [d.document_id for d in store.documents_for(borrower_id) if d.needs_review]
+        flagged_documents = [
+            d.document_id
+            for d in store.documents_for(borrower_id)
+            if d.needs_review or d.fields_status in ("needs_review", "failed")
+        ]
         return {
             "borrower_id": borrower.borrower_id,
             "dti": calculate_dti(borrower.monthly_debt_payments, borrower.documented_monthly_income),
@@ -210,6 +253,6 @@ def __getattr__(name: str):
     global _server_app
     if name == "app":
         if _server_app is None:
-            _server_app = create_app(seed=True, store=store_from_environment())
+            _server_app = create_app(seed=True, store=store_from_environment(), llm=llm_from_environment())
         return _server_app
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

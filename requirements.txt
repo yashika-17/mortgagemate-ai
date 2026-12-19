@@ -10,6 +10,7 @@
 # Sprint 5 added: pymupdf (reads PDFs; version 1.x on purpose, 2.x drags in machine-learning
 #   packages we do not use), pillow (opens images for OCR), pytesseract (calls the Tesseract
 #   OCR PROGRAM, which is installed separately: see README).
+# Sprint 6 added: anthropic (the Claude API client; it brings its own HTTP library).
 # Sprint 10: dev tooling like pytest may move to a separate file.
 
 pytest==9.2.0
@@ -23,3 +24,4 @@ psycopg[binary]==3.3.10
 pymupdf==1.28.2
 pillow==13.0.0
 pytesseract==0.3.13
+anthropic==2.23.0

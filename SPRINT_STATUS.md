@@ -40,11 +40,21 @@
 - Fake sample documents in `data/samples/`; Tesseract 5.4 installed locally and in CI.
 - Verified: 1,185 tests pass locally with real OCR, and GitHub Actions run #10 passed (PostgreSQL + Tesseract on Linux); migration up/down/check on SQLite; real server upload of a scanned PDF and a mismatched PDF, and the results survive a restart.
 
+### Sprint 6: LLM engineering, structured extraction (closed 2026-12-20)
+- `app/llm.py`: the only file that talks to the Claude API (structured outputs, low effort, refusal and cut-off checks, server-side fallback); every failure becomes one `LlmError`. Off unless credentials are configured.
+- `app/field_extraction.py`: the LLM returns value + confidence + a quote per field; Python then checks SHAPE, TYPE, GROUNDING (the quote must be in the document and the value in the quote), CONFIDENCE and cross-field SANITY (net <= gross, balances add up, dates in order, ID not expired). A failed check removes the value and adds a plain-words review reason. The model never decides anything.
+- Safety: document text is delimited and labelled untrusted data (and cannot close the tag early); we never ask for SSNs, account or ID numbers; upload never calls the model (extraction is an explicit, paid action).
+- Stored per document (Alembic migration 0003); `POST .../documents/{id}/extract`, `GET .../fields`; failed or flagged extractions show up in `/review`.
+- `app/eval_extraction.py`: grades a real model against an answer key and counts "trusted wrong" values separately from flagged mistakes.
+- Verified: 1,308 tests pass locally (about 120 new, every guard also checked by deliberately breaking it); migration up/down/check; a real server with no credentials (503) and with a fake LLM, across a restart.
+- **NOT verified: a call to the real model.** No Anthropic credentials exist on this machine, so every test uses a fake LLM. The request shape is checked against the installed SDK, not against the live API.
+
 ## Current sprint
-**Sprint 6: LLM engineering: structured extraction** (not started)
+**Sprint 7: RAG** (not started)
 
 ### To do
-- [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload).
+- [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
+- [ ] Run `python -m app.eval_extraction` once with real credentials (set `ANTHROPIC_API_KEY`, or `ant auth login` then `MORTGAGEMATE_USE_LLM=1`) and record the numbers here.
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
@@ -57,12 +67,14 @@
 ## Tests executed
 Sprint 0: environment checks only.
 Sprint 3: 838 passed; real server checked with curl.
+Sprint 6: 1,308 passed locally (fake LLM only; no real-model call).
 Sprint 5: 1,185 passed locally incl. real OCR (data/samples).
 Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real server; PostgreSQL run in CI.
 
 ## Known issues
+- No Claude API credentials are set up on this machine yet, so the real-model path is untested (see Sprint 6).
 - Docker and PostgreSQL are not installed locally; PostgreSQL is exercised in GitHub Actions only. Install Docker later for local PostgreSQL.
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 6 (LLM structured extraction with schema validation, confidence and review flags).
+Sprint 7 (RAG: policy ingestion, chunking, embeddings, cited Q&A, retrieval eval). First, one real-model run of `app.eval_extraction`.

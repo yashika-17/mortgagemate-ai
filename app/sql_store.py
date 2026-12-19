@@ -8,6 +8,7 @@ Words you will see:
   * select(...)  builds a SQL "SELECT" query from Python code.
 """
 
+import copy
 import threading
 import uuid
 
@@ -18,7 +19,7 @@ from sqlalchemy.orm import sessionmaker
 from app.documents import DocumentAnalysis
 from app.models import Borrower
 from app.orm import BorrowerRow, DocumentRow
-from app.store import BorrowerNotFoundError, DuplicateBorrowerError, StoredDocument
+from app.store import BorrowerNotFoundError, DocumentNotFoundError, DuplicateBorrowerError, StoredDocument
 
 
 def _to_borrower(row: BorrowerRow) -> Borrower:
@@ -60,6 +61,10 @@ def _to_document(row: DocumentRow, borrower_id: str) -> StoredDocument:
         confidence=row.confidence,
         needs_review=row.needs_review,
         review_reasons=list(row.review_reasons),
+        fields_status=row.fields_status,
+        fields=copy.deepcopy(row.fields),
+        fields_reasons=list(row.fields_reasons),
+        fields_model=row.fields_model,
     )
 
 
@@ -141,6 +146,20 @@ class SqlBorrowerStore:
                 row.uploaded_documents = [*row.uploaded_documents, doc_type]
             session.flush()
             return _to_document(document, borrower_id)
+
+    def save_extraction(self, borrower_id: str, document_id: str, result) -> StoredDocument:
+        """Store an ExtractionResult on a document (replacing any earlier one)."""
+        with self._sessions.begin() as session:
+            row = self._row(session, borrower_id)
+            for document in row.documents:
+                if document.document_id == document_id:
+                    document.fields_status = result.status
+                    document.fields = result.fields_as_dict()
+                    document.fields_reasons = list(result.reasons)
+                    document.fields_model = result.model
+                    session.flush()
+                    return _to_document(document, borrower_id)
+            raise DocumentNotFoundError(document_id)
 
     def documents_for(self, borrower_id: str) -> list[StoredDocument]:
         with self._sessions() as session:

@@ -71,4 +71,10 @@ class DocumentRow(Base):
     needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     review_reasons: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
 
+    # What the LLM field extraction found (Sprint 6). status: "not_run", "ok", "needs_review", "failed".
+    fields_status: Mapped[str] = mapped_column(Text, nullable=False, default="not_run")
+    fields: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    fields_reasons: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    fields_model: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
     borrower: Mapped[BorrowerRow] = relationship(back_populates="documents")

@@ -26,6 +26,10 @@ class BorrowerNotFoundError(Exception):
     """No borrower has this id."""
 
 
+class DocumentNotFoundError(Exception):
+    """This borrower has no document with this id."""
+
+
 @dataclass
 class StoredDocument:
     """One uploaded file plus facts about it. `content` is the raw file bytes."""
@@ -46,6 +50,12 @@ class StoredDocument:
     confidence: float = 0.0
     needs_review: bool = False        # true = a human should look at this file
     review_reasons: list[str] = field(default_factory=list)
+
+    # What the LLM field extraction found (Sprint 6).
+    fields_status: str = "not_run"    # "not_run", "ok", "needs_review" or "failed"
+    fields: dict | None = None        # field name -> {value, confidence, evidence, grounded, claimed_value}
+    fields_reasons: list[str] = field(default_factory=list)
+    fields_model: str = ""
 
 
 class InMemoryBorrowerStore:
@@ -121,6 +131,20 @@ class InMemoryBorrowerStore:
             if doc_type not in borrower.uploaded_documents:
                 borrower.uploaded_documents.append(doc_type)
             return copy.deepcopy(document)
+
+    def save_extraction(self, borrower_id: str, document_id: str, result) -> StoredDocument:
+        """Store an ExtractionResult on a document (replacing any earlier one)."""
+        with self._lock:
+            if borrower_id not in self._borrowers:
+                raise BorrowerNotFoundError(borrower_id)
+            for document in self._documents[borrower_id]:
+                if document.document_id == document_id:
+                    document.fields_status = result.status
+                    document.fields = copy.deepcopy(result.fields_as_dict())
+                    document.fields_reasons = list(result.reasons)
+                    document.fields_model = result.model
+                    return copy.deepcopy(document)
+            raise DocumentNotFoundError(document_id)
 
     def documents_for(self, borrower_id: str) -> list[StoredDocument]:
         with self._lock:

@@ -2,6 +2,16 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 6
+### Added
+- `app/llm.py` (the only Claude API caller), `app/field_extraction.py` (schema, prompt, and the five checks: shape, type, grounding, confidence, sanity), `app/eval_extraction.py` (answer-key grader).
+- Migration 0003 and both stores: `fields_status`, `fields`, `fields_reasons`, `fields_model` per document; `save_extraction`.
+- Endpoints: `POST /borrowers/{id}/documents/{doc_id}/extract`, `GET .../fields`; `/review` lists documents whose extraction needs review or failed.
+- `anthropic` added to requirements. Tests: `tests/test_field_extraction.py` (fake LLM; about 120 tests).
+### Notes
+- Uploads never call the model; extraction is an explicit action and is off (503) without credentials.
+- The real-model path has not been exercised yet (no credentials on the development machine).
+
 ## Sprint 5
 ### Added
 - Document pipeline: `app/extraction.py` (PDF text layer, OCR fallback per page, limits on pages/size/time),

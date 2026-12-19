@@ -63,6 +63,27 @@ class DocumentOut(BaseModel):
     confidence: float       # a heuristic 0..1 score, not a probability
     needs_review: bool
     review_reasons: list[str]
+    fields_status: str      # LLM field extraction: "not_run", "ok", "needs_review" or "failed"
+
+
+class FieldOut(BaseModel):
+    name: str
+    value: str | float | None   # trusted value; null if it failed a check
+    claimed_value: str | float | None  # what the model said (for the human reviewer)
+    confidence: float
+    evidence: str | None
+    grounded: bool
+
+
+class ExtractionOut(BaseModel):
+    """The fields an LLM read from one document, after our checks."""
+
+    document_id: str
+    status: str
+    model: str
+    fields: dict[str, FieldOut]
+    reasons: list[str]
+    note: str = "Read by an AI model and checked by rules. A human confirms every value that matters."
 
 
 class DocumentTextOut(BaseModel):
