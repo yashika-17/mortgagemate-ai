@@ -77,4 +77,8 @@ class DocumentRow(Base):
     fields_reasons: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     fields_model: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
+    # Sprint 6.5: the readability verdict ("OK", "NEEDS_REVIEW" or "UNREADABLE") and what was measured.
+    readability: Mapped[str] = mapped_column(Text, nullable=False, default="OK")
+    quality: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+
     borrower: Mapped[BorrowerRow] = relationship(back_populates="documents")

@@ -57,6 +57,10 @@ class StoredDocument:
     fields_reasons: list[str] = field(default_factory=list)
     fields_model: str = ""
 
+    # Sprint 6.5: "OK", "NEEDS_REVIEW" or "UNREADABLE", and the measurements behind it.
+    readability: str = "OK"
+    quality: dict = field(default_factory=dict)
+
 
 class InMemoryBorrowerStore:
     def __init__(self) -> None:
@@ -125,6 +129,8 @@ class InMemoryBorrowerStore:
                 confidence=analysis.confidence,
                 needs_review=analysis.needs_review,
                 review_reasons=list(analysis.review_reasons),
+                readability=analysis.readability,
+                quality=copy.deepcopy(analysis.quality),
             )
             self._documents[borrower_id].append(document)
             # The rules look at borrower.uploaded_documents, so keep that list in sync.
@@ -145,6 +151,24 @@ class InMemoryBorrowerStore:
                     document.fields_model = result.model
                     return copy.deepcopy(document)
             raise DocumentNotFoundError(document_id)
+
+    def delete_document(self, borrower_id: str, document_id: str) -> None:
+        """Remove a document completely: the file, its extracted text and its extracted fields.
+
+        If it was the last stored document of its type, that type is also taken off the borrower's
+        uploaded_documents list (the rules would otherwise think the paper is still on file).
+        """
+        with self._lock:
+            borrower = self._borrowers.get(borrower_id)
+            if borrower is None:
+                raise BorrowerNotFoundError(borrower_id)
+            documents = self._documents[borrower_id]
+            target = next((d for d in documents if d.document_id == document_id), None)
+            if target is None:
+                raise DocumentNotFoundError(document_id)
+            documents.remove(target)
+            if not any(d.doc_type == target.doc_type for d in documents):
+                borrower.uploaded_documents = [t for t in borrower.uploaded_documents if t != target.doc_type]
 
     def documents_for(self, borrower_id: str) -> list[StoredDocument]:
         with self._lock:

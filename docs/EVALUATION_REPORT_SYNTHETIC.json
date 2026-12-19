@@ -1,0 +1,1483 @@
+{
+  "summary": {
+    "total": 99,
+    "totals": {
+      "correct": 45,
+      "flagged": 26,
+      "unreadable": 28,
+      "confident_wrong": 0
+    },
+    "by_group": {
+      "clean": {
+        "correct": 2,
+        "flagged": 0,
+        "unreadable": 0,
+        "confident_wrong": 0
+      },
+      "mild": {
+        "correct": 20,
+        "flagged": 0,
+        "unreadable": 0,
+        "confident_wrong": 0
+      },
+      "moderate": {
+        "correct": 7,
+        "flagged": 13,
+        "unreadable": 0,
+        "confident_wrong": 0
+      },
+      "severe": {
+        "correct": 0,
+        "flagged": 8,
+        "unreadable": 12,
+        "confident_wrong": 0
+      },
+      "turned": {
+        "correct": 12,
+        "flagged": 0,
+        "unreadable": 0,
+        "confident_wrong": 0
+      },
+      "broken": {
+        "correct": 4,
+        "flagged": 2,
+        "unreadable": 16,
+        "confident_wrong": 0
+      },
+      "wrong_type": {
+        "correct": 0,
+        "flagged": 3,
+        "unreadable": 0,
+        "confident_wrong": 0
+      }
+    },
+    "confident_wrong_cases": []
+  },
+  "cases": [
+    {
+      "name": "pay_stub/clean",
+      "group": "clean",
+      "kind": "clean",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/blur/mild",
+      "group": "mild",
+      "kind": "blur",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 95.7,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/blur/moderate",
+      "group": "moderate",
+      "kind": "blur",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "image too blurry, please re-photograph in good light and hold the camera steady",
+        "the text was read with low confidence (70%); please compare it with the original",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 69.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/blur/severe",
+      "group": "severe",
+      "kind": "blur",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image too blurry, please re-photograph in good light and hold the camera steady"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/rotation/mild",
+      "group": "mild",
+      "kind": "rotation",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/rotation/moderate",
+      "group": "moderate",
+      "kind": "rotation",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 95.0,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/rotation/severe",
+      "group": "severe",
+      "kind": "rotation",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the text could not be read from this image; please re-scan or re-photograph it"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/perspective/mild",
+      "group": "mild",
+      "kind": "perspective",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.6,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/perspective/moderate",
+      "group": "moderate",
+      "kind": "perspective",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.5,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/perspective/severe",
+      "group": "severe",
+      "kind": "perspective",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "page is tilted about 13 degrees, please re-scan it straight",
+        "the text was read with low confidence (75%); please compare it with the original",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 74.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/noise/mild",
+      "group": "mild",
+      "kind": "noise",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.4,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/noise/moderate",
+      "group": "moderate",
+      "kind": "noise",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 92.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/noise/severe",
+      "group": "severe",
+      "kind": "noise",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image is grainy, please re-scan or re-photograph in better light"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/jpeg/mild",
+      "group": "mild",
+      "kind": "jpeg",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 92.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/jpeg/moderate",
+      "group": "moderate",
+      "kind": "jpeg",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.7,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/jpeg/severe",
+      "group": "severe",
+      "kind": "jpeg",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "image is heavily compressed (blocky), please send the original file instead of a forwarded or screenshot copy"
+      ],
+      "problems": [],
+      "ocr_confidence": 91.4,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/low_resolution/mild",
+      "group": "mild",
+      "kind": "low_resolution",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.0,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/low_resolution/moderate",
+      "group": "moderate",
+      "kind": "low_resolution",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "image resolution is low (470x665), please scan at 200 dpi or higher",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 92.7,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/low_resolution/severe",
+      "group": "severe",
+      "kind": "low_resolution",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image resolution too low (200x283), please scan at 200 dpi or higher"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/shadow/mild",
+      "group": "mild",
+      "kind": "shadow",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.1,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/shadow/moderate",
+      "group": "moderate",
+      "kind": "shadow",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "the edges of the page may be cut off, please make sure the whole page is in the picture"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.0,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/shadow/severe",
+      "group": "severe",
+      "kind": "shadow",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "the edges of the page may be cut off, please make sure the whole page is in the picture"
+      ],
+      "problems": [],
+      "ocr_confidence": 95.8,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/glare/mild",
+      "group": "mild",
+      "kind": "glare",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.1,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/glare/moderate",
+      "group": "moderate",
+      "kind": "glare",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.1,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/glare/severe",
+      "group": "severe",
+      "kind": "glare",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.6,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/cropping/mild",
+      "group": "mild",
+      "kind": "cropping",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.8,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/cropping/moderate",
+      "group": "moderate",
+      "kind": "cropping",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the edges of the page may be cut off, please make sure the whole page is in the picture",
+        "document type could not be determined from its text"
+      ],
+      "problems": [],
+      "ocr_confidence": 90.5,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/cropping/severe",
+      "group": "severe",
+      "kind": "cropping",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the page looks blank; please upload the page that has the content"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/fax/mild",
+      "group": "mild",
+      "kind": "fax",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.1,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/fax/moderate",
+      "group": "moderate",
+      "kind": "fax",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "image resolution is low (620x878), please scan at 200 dpi or higher",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original",
+        "the scan looks incomplete: no 'net pay' line with an amount was found (part of the page may be cut off, faded or misread); please check the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 93.4,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/fax/severe",
+      "group": "severe",
+      "kind": "fax",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image resolution is low (372x526), please scan at 200 dpi or higher"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/turned-90",
+      "group": "turned",
+      "kind": "turned_90",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.8,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/exif-90",
+      "group": "turned",
+      "kind": "exif_90",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.8,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/turned-180",
+      "group": "turned",
+      "kind": "turned_180",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.8,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/exif-180",
+      "group": "turned",
+      "kind": "exif_180",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.5,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/turned-270",
+      "group": "turned",
+      "kind": "turned_270",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.8,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/exif-270",
+      "group": "turned",
+      "kind": "exif_270",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.7,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/broken/zero_byte_pdf",
+      "group": "broken",
+      "kind": "zero_byte_pdf",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file is empty; please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/zero_byte_png",
+      "group": "broken",
+      "kind": "zero_byte_png",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file is empty; please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/truncated_pdf",
+      "group": "broken",
+      "kind": "truncated_pdf",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "document type matches but the evidence is weak"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/broken/truncated_png",
+      "group": "broken",
+      "kind": "truncated_png",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file could not be opened as a picture; please upload a PDF, PNG or JPEG"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/garbage_with_pdf_header",
+      "group": "broken",
+      "kind": "garbage_with_pdf_header",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file could not be opened (it may be damaged or not a real PDF, PNG or JPEG); please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/random_bytes",
+      "group": "broken",
+      "kind": "random_bytes",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file could not be opened (it may be damaged or not a real PDF, PNG or JPEG); please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/password_protected_pdf",
+      "group": "broken",
+      "kind": "password_protected_pdf",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the PDF is password protected; please upload an unlocked copy"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/blank_pdf_page",
+      "group": "broken",
+      "kind": "blank_pdf_page",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the page looks blank; please upload the page that has the content"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/blank_png_page",
+      "group": "broken",
+      "kind": "blank_png_page",
+      "doc_type": "pay_stub",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the page looks blank; please upload the page that has the content"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "pay_stub/broken/png_labelled_as_pdf",
+      "group": "broken",
+      "kind": "png_labelled_as_pdf",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.9,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/broken/pdf_labelled_as_png",
+      "group": "broken",
+      "kind": "pdf_labelled_as_png",
+      "doc_type": "pay_stub",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "pay_stub",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/clean",
+      "group": "clean",
+      "kind": "clean",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.0,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/blur/mild",
+      "group": "mild",
+      "kind": "blur",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/blur/moderate",
+      "group": "moderate",
+      "kind": "blur",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "image too blurry, please re-photograph in good light and hold the camera steady",
+        "the text was read with low confidence (67%); please compare it with the original",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original",
+        "the scan looks incomplete: no 'beginning balance' line with an amount was found (part of the page may be cut off, faded or misread); please check the original",
+        "the scan looks incomplete: no 'deposits' line with an amount was found (part of the page may be cut off, faded or misread); please check the original",
+        "the scan looks incomplete: no 'withdrawals' line with an amount was found (part of the page may be cut off, faded or misread); please check the original",
+        "the scan looks incomplete: no 'ending balance' line with an amount was found (part of the page may be cut off, faded or misread); please check the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 67.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/blur/severe",
+      "group": "severe",
+      "kind": "blur",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image too blurry, please re-photograph in good light and hold the camera steady"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/rotation/mild",
+      "group": "mild",
+      "kind": "rotation",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 92.6,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/rotation/moderate",
+      "group": "moderate",
+      "kind": "rotation",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 92.1,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/rotation/severe",
+      "group": "severe",
+      "kind": "rotation",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "page is tilted about 13 degrees, please re-scan it straight"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/perspective/mild",
+      "group": "mild",
+      "kind": "perspective",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.9,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/perspective/moderate",
+      "group": "moderate",
+      "kind": "perspective",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 95.1,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/perspective/severe",
+      "group": "severe",
+      "kind": "perspective",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "page is tilted about 14 degrees, please re-scan it straight",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original",
+        "the scan looks incomplete: no 'deposits' line with an amount was found (part of the page may be cut off, faded or misread); please check the original",
+        "the scan looks incomplete: no 'withdrawals' line with an amount was found (part of the page may be cut off, faded or misread); please check the original",
+        "the scan looks incomplete: no 'ending balance' line with an amount was found (part of the page may be cut off, faded or misread); please check the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 75.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/noise/mild",
+      "group": "mild",
+      "kind": "noise",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.4,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/noise/moderate",
+      "group": "moderate",
+      "kind": "noise",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 92.8,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/noise/severe",
+      "group": "severe",
+      "kind": "noise",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image is grainy, please re-scan or re-photograph in better light"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/jpeg/mild",
+      "group": "mild",
+      "kind": "jpeg",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 92.8,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/jpeg/moderate",
+      "group": "moderate",
+      "kind": "jpeg",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 92.4,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/jpeg/severe",
+      "group": "severe",
+      "kind": "jpeg",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "image is heavily compressed (blocky), please send the original file instead of a forwarded or screenshot copy"
+      ],
+      "problems": [],
+      "ocr_confidence": 92.8,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/low_resolution/mild",
+      "group": "mild",
+      "kind": "low_resolution",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.9,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/low_resolution/moderate",
+      "group": "moderate",
+      "kind": "low_resolution",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "image resolution is low (470x665), please scan at 200 dpi or higher",
+        "some numbers were hard to read; please check every amount against the original",
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 92.5,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/low_resolution/severe",
+      "group": "severe",
+      "kind": "low_resolution",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image resolution too low (200x283), please scan at 200 dpi or higher"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/shadow/mild",
+      "group": "mild",
+      "kind": "shadow",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.0,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/shadow/moderate",
+      "group": "moderate",
+      "kind": "shadow",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "the edges of the page may be cut off, please make sure the whole page is in the picture"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.1,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/shadow/severe",
+      "group": "severe",
+      "kind": "shadow",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "the edges of the page may be cut off, please make sure the whole page is in the picture"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.0,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/glare/mild",
+      "group": "mild",
+      "kind": "glare",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.0,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/glare/moderate",
+      "group": "moderate",
+      "kind": "glare",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "two readings of this page gave different numbers; please check every amount against the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.5,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/glare/severe",
+      "group": "severe",
+      "kind": "glare",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "the scan looks incomplete: no 'beginning balance' line with an amount was found (part of the page may be cut off, faded or misread); please check the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.5,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/cropping/mild",
+      "group": "mild",
+      "kind": "cropping",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/cropping/moderate",
+      "group": "moderate",
+      "kind": "cropping",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the edges of the page may be cut off, please make sure the whole page is in the picture",
+        "document type could not be determined from its text"
+      ],
+      "problems": [],
+      "ocr_confidence": 83.9,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/cropping/severe",
+      "group": "severe",
+      "kind": "cropping",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the page looks blank; please upload the page that has the content"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/fax/mild",
+      "group": "mild",
+      "kind": "fax",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.7,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/fax/moderate",
+      "group": "moderate",
+      "kind": "fax",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "image resolution is low (620x878), please scan at 200 dpi or higher",
+        "the scan looks incomplete: no 'withdrawals' line with an amount was found (part of the page may be cut off, faded or misread); please check the original"
+      ],
+      "problems": [],
+      "ocr_confidence": 89.4,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/fax/severe",
+      "group": "severe",
+      "kind": "fax",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "image resolution is low (372x526), please scan at 200 dpi or higher"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/turned-90",
+      "group": "turned",
+      "kind": "turned_90",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/exif-90",
+      "group": "turned",
+      "kind": "exif_90",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.8,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/turned-180",
+      "group": "turned",
+      "kind": "turned_180",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/exif-180",
+      "group": "turned",
+      "kind": "exif_180",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 92.5,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/turned-270",
+      "group": "turned",
+      "kind": "turned_270",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.2,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/exif-270",
+      "group": "turned",
+      "kind": "exif_270",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 94.5,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/broken/zero_byte_pdf",
+      "group": "broken",
+      "kind": "zero_byte_pdf",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file is empty; please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/zero_byte_png",
+      "group": "broken",
+      "kind": "zero_byte_png",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file is empty; please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/truncated_pdf",
+      "group": "broken",
+      "kind": "truncated_pdf",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "unknown",
+      "reasons": [
+        "document type could not be determined from its text"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/broken/truncated_png",
+      "group": "broken",
+      "kind": "truncated_png",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file could not be opened as a picture; please upload a PDF, PNG or JPEG"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/garbage_with_pdf_header",
+      "group": "broken",
+      "kind": "garbage_with_pdf_header",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file could not be opened (it may be damaged or not a real PDF, PNG or JPEG); please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/random_bytes",
+      "group": "broken",
+      "kind": "random_bytes",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the file could not be opened (it may be damaged or not a real PDF, PNG or JPEG); please upload it again"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/password_protected_pdf",
+      "group": "broken",
+      "kind": "password_protected_pdf",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the PDF is password protected; please upload an unlocked copy"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/blank_pdf_page",
+      "group": "broken",
+      "kind": "blank_pdf_page",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the page looks blank; please upload the page that has the content"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/blank_png_page",
+      "group": "broken",
+      "kind": "blank_png_page",
+      "doc_type": "bank_statement",
+      "outcome": "unreadable",
+      "readability": "UNREADABLE",
+      "predicted_type": "unknown",
+      "reasons": [
+        "the page looks blank; please upload the page that has the content"
+      ],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": false
+    },
+    {
+      "name": "bank_statement/broken/png_labelled_as_pdf",
+      "group": "broken",
+      "kind": "png_labelled_as_pdf",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": 93.0,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/broken/pdf_labelled_as_png",
+      "group": "broken",
+      "kind": "pdf_labelled_as_png",
+      "doc_type": "bank_statement",
+      "outcome": "correct",
+      "readability": "OK",
+      "predicted_type": "bank_statement",
+      "reasons": [],
+      "problems": [],
+      "ocr_confidence": null,
+      "text_kept": true
+    },
+    {
+      "name": "pay_stub/uploaded-as-bank_statement",
+      "group": "wrong_type",
+      "kind": "wrong_type",
+      "doc_type": "pay_stub",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "pay_stub",
+      "reasons": [
+        "uploaded as bank_statement but the text looks like pay_stub"
+      ],
+      "problems": [],
+      "ocr_confidence": 94.9,
+      "text_kept": true
+    },
+    {
+      "name": "bank_statement/uploaded-as-pay_stub",
+      "group": "wrong_type",
+      "kind": "wrong_type",
+      "doc_type": "bank_statement",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "bank_statement",
+      "reasons": [
+        "uploaded as pay_stub but the text looks like bank_statement"
+      ],
+      "problems": [],
+      "ocr_confidence": 93.0,
+      "text_kept": true
+    },
+    {
+      "name": "w2/uploaded-as-pay_stub",
+      "group": "wrong_type",
+      "kind": "wrong_type",
+      "doc_type": "w2",
+      "outcome": "flagged",
+      "readability": "NEEDS_REVIEW",
+      "predicted_type": "w2",
+      "reasons": [
+        "uploaded as pay_stub but the text looks like w2"
+      ],
+      "problems": [],
+      "ocr_confidence": 95.0,
+      "text_kept": true
+    }
+  ]
+}

@@ -219,3 +219,24 @@ def test_the_preview_says_when_the_model_is_off(new_store):
     ).json()["document_id"]
     assert client.get(f"/borrowers/T-1/documents/{document_id}/extract/preview").json()["llm_enabled"] is False
     assert client.get("/borrowers/T-1/documents/nope/extract/preview").status_code == 404
+
+
+# ---- hostile text must not stall the server ----------------------------------------
+@pytest.mark.parametrize(
+    "hostile",
+    ["x" * 100_000, "a@" * 50_000, "1 " * 50_000 + ".5", "ssn " * 25_000, "account 1 " * 9_000, "account 1" + " -" * 50_000, "123 456 " * 12_000],
+    ids=["letters", "at-signs", "digits-then-decimal", "ssn-words", "account-words", "dashes", "phone-like"],
+)
+def test_redaction_stays_fast_on_hostile_text(hostile):
+    """Uploaded text is untrusted. A pattern that rescans the same text from every position (quadratic
+    time) once took 20 seconds on 60,000 letters; every rule must now be linear."""
+    import time
+
+    started = time.perf_counter()
+    redact(hostile)
+    assert time.perf_counter() - started < 2.0
+
+
+def test_amounts_with_many_digits_are_still_left_alone():
+    assert redact("Balance: $1234567890.50 and 123456789.25")[0] == "Balance: $1234567890.50 and 123456789.25"
+    assert "[REDACTED:NUMBER]" in redact("Reference 1234 5678 90")[0]

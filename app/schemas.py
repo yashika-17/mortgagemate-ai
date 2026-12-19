@@ -63,6 +63,8 @@ class DocumentOut(BaseModel):
     confidence: float       # a heuristic 0..1 score, not a probability
     needs_review: bool
     review_reasons: list[str]
+    readability: str        # "OK", "NEEDS_REVIEW" or "UNREADABLE"
+    quality: dict           # what was measured and noticed (ocr_confidence, issues, ...)
     fields_status: str      # LLM field extraction: "not_run", "ok", "needs_review" or "failed"
 
 

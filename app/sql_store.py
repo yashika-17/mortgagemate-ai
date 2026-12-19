@@ -65,6 +65,8 @@ def _to_document(row: DocumentRow, borrower_id: str) -> StoredDocument:
         fields=copy.deepcopy(row.fields),
         fields_reasons=list(row.fields_reasons),
         fields_model=row.fields_model,
+        readability=row.readability,
+        quality=copy.deepcopy(row.quality),
     )
 
 
@@ -138,6 +140,8 @@ class SqlBorrowerStore:
                 confidence=analysis.confidence,
                 needs_review=analysis.needs_review,
                 review_reasons=list(analysis.review_reasons),
+                readability=analysis.readability,
+                quality=copy.deepcopy(analysis.quality),
             )
             session.add(document)
             if doc_type not in row.uploaded_documents:
@@ -146,6 +150,19 @@ class SqlBorrowerStore:
                 row.uploaded_documents = [*row.uploaded_documents, doc_type]
             session.flush()
             return _to_document(document, borrower_id)
+
+    def delete_document(self, borrower_id: str, document_id: str) -> None:
+        """Remove a document completely: the file, its extracted text and its extracted fields."""
+        with self._document_lock, self._sessions.begin() as session:
+            row = self._row(session, borrower_id, lock=True)
+            target = next((d for d in row.documents if d.document_id == document_id), None)
+            if target is None:
+                raise DocumentNotFoundError(document_id)
+            doc_type = target.doc_type
+            row.documents.remove(target)  # the relationship deletes the row (delete-orphan)
+            session.flush()
+            if not any(d.doc_type == doc_type for d in row.documents):
+                row.uploaded_documents = [t for t in row.uploaded_documents if t != doc_type]
 
     def save_extraction(self, borrower_id: str, document_id: str, result) -> StoredDocument:
         """Store an ExtractionResult on a document (replacing any earlier one)."""

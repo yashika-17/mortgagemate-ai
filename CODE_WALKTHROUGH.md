@@ -15,6 +15,7 @@ Every code block marked "From `file`" is copied from the real file.
 3. [Follow one loan file through the whole system](#3-follow-one-loan-file-through-the-whole-system)
 4. [Foundations from zero](#4-foundations-from-zero) (Python, JSON, databases, tests, web APIs, Git)
 5. [The code, file by file](#5-the-code-file-by-file)
+   - [5b. Sprint 6.5: robustness to real-world documents](#5b-sprint-65-robustness-to-real-world-documents)
 6. [The tests, explained](#6-the-tests-explained)
 7. [The supporting files](#7-the-supporting-files)
 8. [How the rest of the project plugs in](#8-how-the-rest-of-the-project-plugs-in)
@@ -907,6 +908,100 @@ Alembic's setup file. It reads the table descriptions from `orm.py` and the data
 The migration `alembic/versions/0001_create_borrowers_and_documents_tables.py` has two functions:
 `upgrade()` creates the tables and `downgrade()` removes them again. CI runs: upgrade, **`alembic check`** (do the
 Python table descriptions match the migration exactly?), downgrade, upgrade, downgrade, to prove both directions work on PostgreSQL.
+
+---
+
+## 5b. Sprint 6.5: robustness to real-world documents
+
+Sprints 5 and 6 worked on clean, computer-made documents. Real people upload phone photos taken in a
+hurry: blurry, crooked, dark, turned sideways, cut off, compressed by a chat app. This sprint teaches the
+pipeline to cope, and, more important, to **say so honestly when it cannot**. One rule drives everything:
+**never return a confident value from garbage.** A flagged page costs a person a minute; a wrong number
+that looks confident can cost a wrong decision.
+
+Every document now ends in exactly one of three states (`app/documents.py`):
+
+| State | Meaning | What happens |
+|---|---|---|
+| `OK` | Read cleanly, looks like what it was uploaded as | nobody needs to look |
+| `NEEDS_REVIEW` | Read, but something is doubtful | a person looks; the reasons say what and how to fix it |
+| `UNREADABLE` | Nothing trustworthy could be read | no text is kept, so nothing downstream can act on garbage |
+
+### 1. Privacy first: `app/redaction.py` (before anything else)
+Before any text can go to the Claude API, a list of patterns (regular expressions) cuts out Social Security
+numbers, account / routing / card numbers, EINs, ID numbers, phone numbers and emails, and puts a label like
+`[REDACTED:SSN]` in their place. Names, dates and money amounts stay, because the extraction needs them.
+Three layers protect this:
+- `prepare_text` in `field_extraction.py` redacts, *then* cuts the text to the size limit, and the model
+  only ever sees that text (the grounding check is also done against it);
+- `complete_json` in `llm.py` refuses to send anything that still looks sensitive (a last guard);
+- the AI step is **off unless `MORTGAGEMATE_LLM=on`** and credentials exist.
+`GET .../extract/preview` shows exactly what would be sent, without sending it.
+`docs/LLM_DATA_HANDLING.md` lists, in plain words, what is sent and what is not.
+Redaction runs on untrusted text, so every pattern must take time proportional to the text length. Two early
+patterns rescanned long runs from every position (20 seconds on 60,000 letters, found when a test felt slow);
+they were rewritten and a test now feeds 100,000 hostile characters to each.
+
+### 2. Measuring the picture: `app/image_quality.py`
+Plain arithmetic on the grid of grey levels (0 black ... 255 white). Each measure becomes a plain-words issue:
+
+| Problem | How it is measured, in simple words |
+|---|---|
+| blur | how steep the jump from paper to ink is at letter edges (blur softens it) |
+| noise | what is left after removing every smooth shape (grain, bad scans) |
+| too dark / faded | how bright the paper is, and the gap between darkest ink and paper |
+| blank page | almost no dark pixels at all |
+| tilt | turn the page in small steps; the angle where text rows line up most tidily is the tilt |
+| turned 90 / 180 | try the page in each orientation and keep the one that reads |
+| EXIF rotation | phones store "this photo is sideways" as a hidden note; `ImageOps.exif_transpose` obeys it |
+| cropped edges | many text lines run into the picture border |
+| low resolution | too few pixels for letters to be recognised |
+| JPEG damage | an 8x8 block pattern that shows up after heavy compression |
+
+Each issue has a severity: `info` (noticed and fixed, e.g. "page was straightened"), `major` (a person
+should look) or `fatal` (cannot be read). The limits are in one table, `THRESHOLDS`, with a comment each.
+
+### 3. Cleaning and reading: `app/image_cleaning.py` and `app/page_reader.py`
+`image_cleaning.py` has the small steps (grey, even out shadows, stretch contrast, straighten, remove
+speckles, black-and-white with Otsu's method, enlarge, sharpen). `page_reader.py` strings them together:
+1. measure the picture; a blank page is never sent to OCR;
+2. find the way up: try the page as it is, then turned (a hopeless picture gets just one attempt);
+3. **a second opinion**: read the same page again from a differently cleaned picture. **Two readings must
+   give the same numbers.** OCR can be confidently wrong (a comma read as a gap turned "$8,400.00" into
+   "8.40 0.00" at 93% confidence), and agreement between two views is far better evidence than one score;
+4. judge: garbage (too few real words, or OCR doubts itself) is thrown away, not returned.
+
+Two more safety nets in `documents.py`, for scans only: a **completeness check** (a scanned pay stub must
+contain its gross and net pay lines with amounts; a bank statement its four balances, because OCR can silently
+drop a line hidden by glare) and a **split-amount check** (`8.40 0.00`).
+A bug worth remembering: the first contrast step clipped the darkest and lightest 1% of pixels, but text is
+only about 1% of a page, so it turned white paper grey. The fix stretches from the ink to the paper level.
+
+### 4. Damaging fake documents on purpose: `app/degrade.py`
+Real documents cannot go into a public repository, so we damage the fake ones. Ten kinds (blur, rotation,
+perspective, noise, JPEG artifacts, low resolution, shadow, glare, cropping, fax-style black and white) at
+three levels (mild, moderate, severe), plus turned pages (also via the EXIF note) and broken files (zero
+bytes, truncated, garbage, password-protected, blank, mislabelled). Everything is repeatable: the "random"
+choices come from a fixed seed built from the document type, the damage and the level.
+
+### 5. The scoreboard: `app/eval_pipeline.py`
+`python -m app.eval_pipeline` runs the pipeline over all 99 damaged documents and writes
+`docs/EVALUATION_REPORT_SYNTHETIC.md` and `.json`. Each document is counted as **correct**, **flagged**,
+**unreadable** or **confident but wrong** (verdict OK, yet a key amount is missing, an amount appears that is
+not in the original, or the type is wrong). That last number must be zero; it is decided by plain checks
+against the known original, no AI involved. With `--folder data/real` it reports on your own files instead
+(hashed ids, no file names, and no "wrong" count, because there is no answer key).
+
+### 6. Your own documents: `data/real/` and deleting
+`data/real/` is ignored by Git (a test asks Git itself). `DELETE /borrowers/{id}/documents/{doc_id}`
+removes a document together with its file, extracted text and extracted fields.
+
+### What the tests prove
+`tests/test_robustness.py` (real Tesseract; skipped with a reason if it is missing): mild damage gives the right
+answer, moderate is never confidently wrong, severe is flagged or unreadable, turned pages are read upright,
+broken files are never accepted, and confident-but-wrong is exactly zero. `test_image_quality.py` and
+`test_page_reader.py` use a fake OCR to create situations a real one would only give by luck (disagreeing
+readings, garbage, crashes).
 
 ---
 

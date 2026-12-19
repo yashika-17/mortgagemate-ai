@@ -154,6 +154,15 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
         analysis = await run_in_threadpool(analyze_document, content, file.content_type, doc_type, ocr)
         return store.add_document(borrower_id, doc_type, safe_name, file.content_type, content, analysis)
 
+    @app.delete("/borrowers/{borrower_id}/documents/{document_id}", status_code=204)
+    def delete_document(borrower_id: str, document_id: str):
+        """Delete a document AND everything read from it (the file, its text, its extracted fields)."""
+        find_document(borrower_id, document_id)  # 404 if the borrower or the document is unknown
+        try:
+            store.delete_document(borrower_id, document_id)
+        except DocumentNotFoundError:
+            raise HTTPException(status_code=404, detail=f"document {document_id} not found") from None
+
     @app.get("/borrowers/{borrower_id}/documents", response_model=list[DocumentOut])
     def list_documents(borrower_id: str):
         find_borrower(borrower_id)

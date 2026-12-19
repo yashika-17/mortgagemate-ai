@@ -19,6 +19,11 @@ htmlcov/
 *.db
 *.sqlite3
 
+# --- YOUR OWN real documents: never committed -----------------------------------
+# Everything inside data/real/ is ignored, except the README that explains the folder.
+data/real/*
+!data/real/README.md
+
 # --- Uploaded / generated data (synthetic, but still kept out of Git) ---
 data/uploads/
 data/vectorstore/

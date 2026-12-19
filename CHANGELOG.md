@@ -2,6 +2,20 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 6.5
+### Added
+- `app/redaction.py`; the model only sees redacted text; `GET .../extract/preview`; `docs/LLM_DATA_HANDLING.md`.
+- `app/image_quality.py`, `app/image_cleaning.py`, `app/page_reader.py`: measure, clean, read twice, keep the best, discard garbage.
+- Readability verdict `OK` / `NEEDS_REVIEW` / `UNREADABLE` on every document (migration 0004: `readability`, `quality`); completeness and split-amount checks for scans; file type taken from the bytes.
+- `app/degrade.py` (damage generator, broken files), `app/eval_pipeline.py` (report command), `docs/EVALUATION_REPORT_SYNTHETIC.md/.json`.
+- `data/real/` (git-ignored) and `DELETE /borrowers/{id}/documents/{doc_id}`.
+- `numpy` pinned. Tests: `test_redaction.py`, `test_image_quality.py`, `test_page_reader.py`, `test_robustness.py`, `test_real_data_and_delete.py`.
+### Changed
+- **The LLM is now off unless `MORTGAGEMATE_LLM=on`** (the old `MORTGAGEMATE_USE_LLM` is gone) and credentials exist.
+- A blank page is reported as blank (UNREADABLE). Each scanned page is read twice. Low-confidence review line 80 -> 75.
+### Fixed
+- Contrast stretch turned sparse pages grey; two quadratic regular expressions in redaction (20 s on 60,000 hostile characters, now 0.05 s on 100,000).
+
 ## Sprint 6
 ### Added
 - `app/llm.py` (the only Claude API caller), `app/field_extraction.py` (schema, prompt, and the five checks: shape, type, grounding, confidence, sanity), `app/eval_extraction.py` (answer-key grader).

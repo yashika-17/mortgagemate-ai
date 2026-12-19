@@ -49,6 +49,16 @@
 - Verified: 1,308 tests pass locally (about 120 new, every guard also checked by deliberately breaking it); migration up/down/check; a real server with no credentials (503) and with a fake LLM, across a restart.
 - **NOT verified: a call to the real model.** No Anthropic credentials exist on this machine, so every test uses a fake LLM. The request shape is checked against the installed SDK, not against the live API.
 
+### Sprint 6.5: robustness to real-world documents (done, 2026-12-20)
+- Redaction (`app/redaction.py`) before any LLM call; LLM now OFF unless `MORTGAGEMATE_LLM=on`; last-line guard in `app/llm.py`; request preview endpoint; `docs/LLM_DATA_HANDLING.md`.
+- Picture quality checks (`app/image_quality.py`), cleaning (`app/image_cleaning.py`), reader with orientation search and a required second reading that must agree (`app/page_reader.py`); completeness and split-amount checks (`app/documents.py`); mislabelled-file sniffing and a decompression-bomb guard.
+- Every document: `OK` / `NEEDS_REVIEW` / `UNREADABLE` plus plain reasons and stored measurements (migration 0004: `readability`, `quality`).
+- `app/degrade.py` (10 damages x 3 levels, turned pages, broken files; fixed seed), `app/eval_pipeline.py` (report command), saved report `docs/EVALUATION_REPORT_SYNTHETIC.md`: 99 documents, **0 confident-but-wrong**, all 20 mild and all 12 turned pages correct. Two other random seeds also gave 0 wrong with unchanged thresholds.
+- `data/real/` (git-ignored, tested with `git check-ignore`) and `DELETE /borrowers/{id}/documents/{doc_id}`.
+- Found and fixed along the way: a contrast step that greyed out sparse pages; an OCR slip that read "$3,310.00" as "3.31" at 94% confidence (caught by the two-reading rule); a quadratic redaction pattern.
+- Three existing test expectations were deliberately changed: a blank page now gets the specific reason "the page looks blank" and UNREADABLE; each page is read twice (so the page-limit test counts two reads per page); the clean ID card's low average confidence no longer trips the review line (threshold 80 -> 75).
+- Known limitations are listed in the README. Not verified: any real photograph, and the real Claude model.
+
 ## Current sprint
 **Sprint 7: RAG** (not started)
 
@@ -67,6 +77,7 @@
 ## Tests executed
 Sprint 0: environment checks only.
 Sprint 3: 838 passed; real server checked with curl.
+Sprint 6.5: 1,596 passed locally (real Tesseract; PostgreSQL and the real-model test skipped).
 Sprint 6: 1,308 passed locally (fake LLM only; no real-model call).
 Sprint 5: 1,185 passed locally incl. real OCR (data/samples).
 Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real server; PostgreSQL run in CI.

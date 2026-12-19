@@ -11,6 +11,8 @@
 #   packages we do not use), pillow (opens images for OCR), pytesseract (calls the Tesseract
 #   OCR PROGRAM, which is installed separately: see README).
 # Sprint 6 added: anthropic (the Claude API client; it brings its own HTTP library).
+# Sprint 6.5 added: numpy (the arithmetic on picture pixels for quality checks; it was already
+#   installed as a dependency of nothing we list, so it is pinned here on purpose).
 # Sprint 10: dev tooling like pytest may move to a separate file.
 
 pytest==9.2.0
@@ -25,3 +27,4 @@ pymupdf==1.28.2
 pillow==13.0.0
 pytesseract==0.3.13
 anthropic==2.23.0
+numpy==2.5.5

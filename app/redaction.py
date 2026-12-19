@@ -75,13 +75,17 @@ RULES = [
         ),
         1,
     ),
-    ("email", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), 0),
+    # (?<![\w.+-]) = only start at the beginning of a name; without it a long run of letters is rescanned from every letter.
+    ("email", re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), 0),
     ("phone", re.compile(r"(?<![\d.])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\d])"), 0),
 ]
 
 # Unlabelled long digit runs (13-19 digits that pass the card check = a card; any other run of 9+
 # digits = some account-like number). Handled in code because it needs the Luhn check.
-LONG_RUN = re.compile(r"(?<![\d.,$])(?:\d[ -]?){8,}\d(?![\d]|[.,]\d)")
+# Found in two steps so the work stays LINEAR on hostile text: first take each whole run of digits
+# (single spaces or dashes allowed between them), then decide in code whether it is long enough and
+# is not the front of an amount like "123456789.50".
+LONG_RUN = re.compile(r"(?<![\d.,$])\d(?:[ -]?\d)*")
 
 
 @dataclass
@@ -117,10 +121,14 @@ def redact(text: str) -> tuple[str, RedactionReport]:
 
     def replace_run(match):
         digits = re.sub(r"\D", "", match.group(0))
+        followed_by_decimals = re.match(r"[.,]\d", text_before_run[match.end() : match.end() + 2])
+        if len(digits) < 9 or followed_by_decimals:
+            return match.group(0)  # too short to be an account-like number, or part of an amount
         kind = "card" if 13 <= len(digits) <= 19 and _luhn_ok(digits) else "long_number"
         report.counts[kind] += 1
         return LABELS[kind]
 
+    text_before_run = text
     text = LONG_RUN.sub(replace_run, text)
     return text, report
 

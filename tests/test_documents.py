@@ -180,7 +180,8 @@ def test_ocr_is_never_called_on_more_than_the_page_limit():
     calls = []
 
     result = extract_text(content, "application/pdf", ocr=lambda png: calls.append(1) or "text " * 10)
-    assert len(calls) == MAX_PAGES
+    # Sprint 6.5: every page is read twice (two cleaned versions must agree), but only MAX_PAGES pages.
+    assert len(calls) == MAX_PAGES * 2
     assert result.ocr_pages == MAX_PAGES
 
 
@@ -220,7 +221,9 @@ def test_blank_file_is_flagged():
     # A blank page has no text layer, so it goes to OCR, which finds nothing either.
     analysis = analyze_document(content, "application/pdf", "w2", ocr=lambda png: "")
     assert analysis.needs_review is True
-    assert analysis.review_reasons == ["no text found in the file"]
+    # Sprint 6.5: a blank page is now named as blank (a clearer reason) and ends as UNREADABLE.
+    assert analysis.review_reasons == ["the page looks blank; please upload the page that has the content"]
+    assert analysis.readability == "UNREADABLE"
 
 
 def test_unreadable_scan_without_ocr_is_flagged_for_a_human():

@@ -14,7 +14,10 @@ Nothing here is real. The names, numbers and ids are invented.
 
 from pathlib import Path
 
+import io
+
 import pymupdf
+from PIL import Image
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
 
@@ -113,6 +116,14 @@ def make_pdf(doc_type: str) -> bytes:
     """A PDF with a text layer."""
     with _draw_page(doc_type) as document:
         return document.tobytes()
+
+
+def make_page_image(doc_type: str, dpi: int = 200) -> Image.Image:
+    """The sample page as a Pillow picture (used by app/degrade.py to damage it)."""
+    with _draw_page(doc_type) as document:
+        picture = Image.open(io.BytesIO(document[0].get_pixmap(dpi=dpi).tobytes("png")))
+        picture.load()
+        return picture
 
 
 def make_png(doc_type: str) -> bytes:
