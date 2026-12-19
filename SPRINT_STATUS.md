@@ -24,7 +24,7 @@
 Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case tests.
 
 ### To do
-- [ ] Pytest suite with 100+ cases for the rules (edge cases included).
+- [x] Pytest suite for the rules: 462 cases in `tests/test_rules.py` (edge cases, boundaries, sweeps).
 - [ ] `Borrower` class, JSON loader, error handling.
 
 ## Concepts learned (verified)
@@ -36,7 +36,8 @@ Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case te
 - Terminal navigation (`cd`, `ls`, knowing which folder you're in).
 
 ## Tests executed
-Sprint 0: environment checks only (`python --version`, `sys.prefix`, `git status --ignored`).
+Sprint 0: environment checks only.
+Sprint 2: `python -m pytest -q` -> 462 passed.
 
 ## Known issues
 - Docker and PostgreSQL not installed (not needed until Sprint 4).

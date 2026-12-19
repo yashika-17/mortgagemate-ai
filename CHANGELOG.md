@@ -2,6 +2,10 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 2 (in progress)
+### Added
+- `tests/test_rules.py`: 462 parametrized Pytest cases; `pytest.ini`; pytest 9.2.0.
+
 ## Sprint 1
 ### Added
 - Business rules (DTI, missing documents, income consistency), synthetic data, report, assert checks.
