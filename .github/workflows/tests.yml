@@ -46,6 +46,30 @@ jobs:
       # matches app/orm.py exactly, undo it, and build it again.
       - run: alembic upgrade head
       - run: alembic check
+
+      # Start the REAL server against PostgreSQL and talk to it over HTTP: it must load the
+      # 120 borrowers on first start and keep them (no duplicates) when it is restarted.
+      - name: server smoke test on PostgreSQL
+        run: |
+          start_server() {
+            python -m uvicorn app.main:app --port 8000 &
+            SERVER_PID=$!                       # remember the process id so we can stop exactly this server
+            for i in $(seq 1 30); do curl -sf localhost:8000/health > /dev/null && return 0; sleep 1; done
+            echo "server did not start"; return 1
+          }
+          stop_server() { kill "$SERVER_PID"; wait "$SERVER_PID" || true; sleep 2; }
+
+          start_server
+          curl -sf localhost:8000/summary | grep -q '"total":120'
+          curl -sf -X POST localhost:8000/borrowers -H 'content-type: application/json' \
+            -d '{"borrower_id":"CI-1","name":"CI Person","stated_monthly_income":5000,"documented_monthly_income":5000,"monthly_debt_payments":900}' > /dev/null
+          stop_server
+
+          start_server                           # a restart against the same PostgreSQL database
+          curl -sf localhost:8000/borrowers/CI-1 | grep -q CI-1
+          curl -sf "localhost:8000/borrowers?limit=1" | grep -q '"total":121'
+          stop_server
+
       - run: alembic downgrade base
       - run: alembic upgrade head
       - run: alembic downgrade base

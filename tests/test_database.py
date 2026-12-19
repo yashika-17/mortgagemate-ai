@@ -4,6 +4,9 @@ These always use SQLite (a temporary file), so they run anywhere. The same migra
 also applied to a real PostgreSQL server in the GitHub Actions workflow.
 """
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -163,3 +166,27 @@ def test_rolled_back_transaction_leaves_no_trace(engine):
             session.flush()
             raise RuntimeError("something went wrong half way")
     assert SqlBorrowerStore(engine).all() == []
+
+
+# ---- importing the app must never touch a database -----------------------------
+def test_importing_the_app_module_does_not_connect_to_the_database(tmp_path):
+    # Found by GitHub Actions: with DATABASE_URL pointing at a database that has no tables
+    # yet, merely importing app.main used to crash. We run a fresh Python process so the
+    # module is imported for the first time, exactly like the real server would.
+    env = {**os.environ, "DATABASE_URL": f"sqlite:///{tmp_path / 'empty.db'}"}
+    result = subprocess.run([sys.executable, "-c", "import app.main"], cwd=ROOT, env=env,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert not (tmp_path / "empty.db").exists()  # not even an empty database file was created
+
+
+def test_server_app_is_built_on_first_use_and_then_reused(tmp_path):
+    env = {**os.environ, "DATABASE_URL": f"sqlite:///{tmp_path / 'lazy.db'}"}
+    script = (
+        "from sqlalchemy import create_engine; from app.orm import Base;"
+        f"Base.metadata.create_all(create_engine('sqlite:///{(tmp_path / 'lazy.db').as_posix()}'));"
+        "import app.main as m; a = m.app; assert a is m.app; print(len(a.routes) > 5)"
+    )
+    result = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "True"

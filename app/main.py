@@ -174,5 +174,18 @@ def store_from_environment():
     return SqlBorrowerStore(make_engine(url))
 
 
-# The app uvicorn starts. seed=True so the demo has the 120 borrowers ready.
-app = create_app(seed=True, store=store_from_environment())
+# The app uvicorn starts (`uvicorn app.main:app`). It is built LAZILY: only when something
+# actually asks for `app`, not when this file is merely imported. Otherwise just importing
+# app.main (as the tests do) would connect to the database and seed it, and crash if the
+# tables did not exist yet. (This is a Python feature: a module-level __getattr__ runs
+# when someone asks the module for a name it does not have.)
+_server_app = None
+
+
+def __getattr__(name: str):
+    global _server_app
+    if name == "app":
+        if _server_app is None:
+            _server_app = create_app(seed=True, store=store_from_environment())
+        return _server_app
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
