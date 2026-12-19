@@ -25,16 +25,18 @@
 ### Sprint 3: FastAPI, REST, HTTP, Pydantic (closed 2026-12-19)
 - 8 endpoints, safe document upload (type, size, file-signature, filename checks), paging and filtering. On GitHub.
 
-## Current sprint
-**Sprint 4: SQL, PostgreSQL, SQLAlchemy, Alembic** (branch `sprint-4/database`)
+### Sprint 4: SQL, PostgreSQL, SQLAlchemy, Alembic (closed 2026-12-19)
+- ORM tables, `SqlBorrowerStore`, Alembic migration 0001, `DATABASE_URL` switch, `add_many` batches.
+- Verified on a real start / stop / restart, and on a real PostgreSQL 16 server in GitHub Actions
+  (migrations up/down, `alembic check`, HTTP smoke test with restart, all 1,126 tests).
+- Bugs found by tests and fixed: in-memory duplicate-id race, SQLite lost-update on concurrent uploads,
+  and a crash on import when `DATABASE_URL` pointed at a database with no tables (found by CI; the app is now built lazily).
 
-Built: ORM tables, `SqlBorrowerStore`, Alembic migration 0001, `DATABASE_URL` switch, concurrency fixes.
-Verified: 1,124 tests locally (SQLite); real start / stop / restart check shows data persists;
-GitHub Actions runs the migrations and all tests against a real PostgreSQL 16 server.
+## Current sprint
+**Sprint 5: PDFs, OCR, document classification** (not started)
 
 ### To do
-- [ ] Confirm the GitHub Actions run is green (PostgreSQL path).
-- [ ] Open question from Sprint 3 and a Sprint 4 comprehension question.
+- [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first).
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
