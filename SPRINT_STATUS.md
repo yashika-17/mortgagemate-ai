@@ -10,21 +10,26 @@
     and add it to `.gitignore`.
   - Follow-up B (venv for Python 3.9): ✅ a venv can't change the Python version.
 
+### Sprint 1: Python fundamentals (closed 2026-12-19)
+- Wrote the first deterministic rules in `app/rules.py`: `calculate_dti`, `needs_dti_review`,
+  `find_missing_documents`, and `is_income_consistent` (written by the user).
+- Synthetic borrowers in `app/sample_data.py`; report in `app/report.py`; assert checks in `app/check_rules.py`.
+- Check question: why return False when stated income <= 0 instead of dividing?
+  Answered correctly: divide-by-zero crashes, and negative income is invalid data.
+- Mistake found and fixed: `=` (assign) vs `==` (compare) inside an `if`.
+
 ## Current sprint
-**Sprint 1: Python fundamentals** (branch `sprint-1/python-fundamentals`)
+**Sprint 2: Advanced Python and first Pytest tests** (branch `sprint-2/oop-json-pytest`)
 
-Goal: learn variables, types, lists, dicts, loops, conditionals, functions and
-f-strings by writing the project's first deterministic business rules.
-
-### Done
-- (in progress)
+Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case tests.
 
 ### To do
-- [ ] Exercise: implement `is_income_consistent` in `app/rules.py`.
-- [ ] One short check question.
+- [ ] Pytest suite with 100+ cases for the rules (edge cases included).
+- [ ] `Borrower` class, JSON loader, error handling.
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
+- Functions, conditionals, loops, f-strings, `==` vs `=`, guarding against divide-by-zero.
 
 ## Concepts still to practise
 - Undoing a committed secret: `git rm --cached` + `.gitignore` + rotate the key.
@@ -38,4 +43,4 @@ Sprint 0: environment checks only (`python --version`, `sys.prefix`, `git status
 - No GitHub remote yet (project is local only).
 
 ## Next steps
-Finish the Sprint 1 exercise → Sprint 2 (classes, exceptions, JSON, first Pytest tests).
+Sprint 2 (classes, exceptions, JSON, Pytest).

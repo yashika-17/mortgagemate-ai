@@ -2,7 +2,11 @@
 
 Format: newest first. One entry per meaningful change.
 
-## [Unreleased] - Sprint 0
+## Sprint 1
+### Added
+- Business rules (DTI, missing documents, income consistency), synthetic data, report, assert checks.
+
+## Sprint 0
 ### Added
 - Python 3.12 virtual environment (`.venv`, not committed).
 - Repository, `.gitignore`, `.env.example`, `requirements.txt`.

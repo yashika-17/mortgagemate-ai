@@ -48,5 +48,7 @@ def is_income_consistent(stated: float, documented: float, tolerance: float = 0.
       2. The difference must be positive whichever number is bigger: look up abs().
       3. Compare difference / stated with tolerance.
     """
-    # TODO: your code here
-    return None
+    if stated <= 0:
+        return False
+    difference=abs(stated-documented)
+    return (difference/stated)<=tolerance
