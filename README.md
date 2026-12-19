@@ -1,5 +1,7 @@
 # MortgageMate AI
 
+[![tests](https://github.com/yashika-17/mortgagemate-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/yashika-17/mortgagemate-ai/actions/workflows/tests.yml)
+
 An educational, learn-by-building simulation of an AI-assisted mortgage operations
 platform: document intake, extraction, validation, policy Q&A (RAG) and a
 human-in-the-loop workflow agent.
@@ -12,8 +14,30 @@ human-in-the-loop workflow agent.
 
 ## Status
 
-Sprint 0 (environment and project setup) is in progress.
-See [SPRINT_STATUS.md](SPRINT_STATUS.md) for details.
+Built in 12 sprints. Sprints 0-3 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
+
+| Sprint | What it added | State |
+|--------|---------------|-------|
+| 0 | Repo, environment, architecture docs | done |
+| 1 | Deterministic business rules: DTI, missing documents, income consistency | done |
+| 2 | `Borrower` model with validation, JSON loader, 120 synthetic borrowers, 640 tests | done |
+| 3 | FastAPI: borrower and document-upload API, paging, rule-based review, 198 API tests | done |
+| 4 | PostgreSQL, SQLAlchemy, Alembic | next |
+| 5-11 | OCR and classification, LLM extraction, RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
+
+## What works today
+
+- Rules in plain Python (`app/rules.py`) that flag a loan file for human review. They never decide anything.
+- A web API (`app/main.py`) to create borrowers, upload PDF/PNG/JPEG documents (type, size and file-signature checks), and get a review of each file.
+- 838 automated tests, run on every push by GitHub Actions.
+
+Run the API with the 120 fake borrowers loaded, then open <http://127.0.0.1:8000/docs>:
+
+```powershell
+python -m uvicorn app.main:app --reload
+```
+
+Run the tests: `python -m pytest -q`
 
 ## Planned stack
 
@@ -43,3 +67,4 @@ Copy-Item .env.example .env   # then fill in values; .env is never committed
 | [LEARNING_NOTES.md](LEARNING_NOTES.md) | Concepts learned, in my own words |
 | [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md) | Questions and how to explain the project |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, when |
+| [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | Every file explained in plain words |
