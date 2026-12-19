@@ -1,0 +1,19 @@
+# Runs the whole test suite on GitHub every time code is pushed or a pull request is opened.
+# A green check next to a commit means: all tests passed on a clean machine, not just on mine.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest   # a fresh Linux machine GitHub lends us for a few minutes
+    steps:
+      - uses: actions/checkout@v4          # download our code onto that machine
+      - uses: actions/setup-python@v5      # install Python
+        with:
+          python-version: "3.12"
+          cache: pip                       # remember downloaded packages to go faster next time
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
