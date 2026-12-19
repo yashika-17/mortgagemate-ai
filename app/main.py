@@ -21,7 +21,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
-from app.field_extraction import extract_fields
+from app.field_extraction import build_request_preview, extract_fields
 from app.llm import llm_from_environment
 from app.loader import load_borrowers
 from app.models import Borrower, InvalidBorrowerError
@@ -199,6 +199,14 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
         except DocumentNotFoundError:
             raise HTTPException(status_code=404, detail=f"document {document_id} not found") from None
         return extraction_out(saved)
+
+    @app.get("/borrowers/{borrower_id}/documents/{document_id}/extract/preview")
+    def extract_preview(borrower_id: str, document_id: str) -> dict:
+        """Show EXACTLY what would be sent to the model for this document. Sends nothing."""
+        document = find_document(borrower_id, document_id)
+        preview = build_request_preview(document.extracted_text, document.doc_type)
+        preview["llm_enabled"] = llm is not None
+        return preview
 
     @app.get("/borrowers/{borrower_id}/documents/{document_id}/fields", response_model=ExtractionOut)
     def document_fields(borrower_id: str, document_id: str):

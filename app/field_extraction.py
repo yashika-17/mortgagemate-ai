@@ -13,6 +13,9 @@ store what it says on trust. Every answer goes through checks written in plain P
   4. CONFIDENCE the model's own score is high enough.
   5. SANITY     fields agree with each other (net pay <= gross pay, balances add up, dates in order).
 
+BEFORE any of that, the text is passed through app/redaction.py: Social Security numbers, account
+and card numbers, ID numbers, phones and emails are cut out, so the model never receives them.
+
 Anything that fails a check is NOT trusted: the bad value is removed and a plain-words reason is
 added. Reasons put the document in front of a human. The LLM never makes a lending decision;
 it only reads, and Python checks its homework.
@@ -27,6 +30,7 @@ from datetime import date
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.llm import LlmError
+from app.redaction import redact
 
 CONFIDENCE_THRESHOLD = 0.7   # below this, the model itself says it is unsure
 MAX_LLM_CHARS = 30_000       # how much document text we send (the rest is reported, not hidden)
@@ -167,6 +171,7 @@ class ExtractionResult:
     fields: dict[str, ExtractedField] = field(default_factory=dict)
     reasons: list[str] = field(default_factory=list)
     model: str = ""
+    redactions: dict = field(default_factory=dict)  # what was cut out before sending (counts only, not saved)
 
     def fields_as_dict(self) -> dict:
         return {name: asdict(value) for name, value in self.fields.items()}
@@ -262,6 +267,30 @@ def _sanity_checks(doc_type: str, values: dict, today: date) -> list[str]:
     return reasons
 
 
+# --------------------------------------------------------------------------- what we send
+def prepare_text(text: str) -> tuple[str, dict, bool]:
+    """The ONLY way document text becomes model input: redact first, then cap the length.
+
+    Returns (text to send, counts of what was redacted, whether it was cut for length).
+    """
+    clean, report = redact(text)
+    return clean[:MAX_LLM_CHARS], report.as_dict(), len(clean) > MAX_LLM_CHARS
+
+
+def build_request_preview(text: str, doc_type: str) -> dict:
+    """Exactly what extract_fields WOULD send to the model for this text, without sending anything."""
+    sent, redactions, truncated = prepare_text(text)
+    return {
+        "doc_type": doc_type,
+        "system": SYSTEM_PROMPT,
+        "user": build_prompt(doc_type, sent),
+        "schema": build_schema(doc_type),
+        "redactions": redactions,
+        "truncated": truncated,
+        "characters_sent": len(sent),
+    }
+
+
 # --------------------------------------------------------------------------- the entry point
 def extract_fields(text: str, doc_type: str, llm, today: date | None = None) -> ExtractionResult:
     """Read `text` with the LLM and return checked fields. Never raises for a bad answer."""
@@ -273,16 +302,17 @@ def extract_fields(text: str, doc_type: str, llm, today: date | None = None) -> 
         return ExtractionResult(doc_type, "failed", reasons=["the document has no text to read"], model=model)
 
     reasons: list[str] = []
-    sent = text
-    if len(text) > MAX_LLM_CHARS:
-        sent = text[:MAX_LLM_CHARS]
+    # Everything below (the prompt AND the grounding checks) uses `sent`: the redacted text the
+    # model actually saw. A quote the model copies must be found in what we sent it.
+    sent, redactions, truncated = prepare_text(text)
+    if truncated:
         reasons.append(f"document is long: only the first {MAX_LLM_CHARS} characters were read")
 
     # 1. SHAPE: ask, then validate what came back.
     try:
         raw = llm.complete_json(SYSTEM_PROMPT, build_prompt(doc_type, sent), build_schema(doc_type))
     except LlmError as error:
-        return ExtractionResult(doc_type, "failed", reasons=[f"extraction failed: {error}"], model=model)
+        return ExtractionResult(doc_type, "failed", reasons=[f"extraction failed: {error}"], model=model, redactions=redactions)
     try:
         answer = ModelAnswer.model_validate(json.loads(raw))
     except (json.JSONDecodeError, ValidationError, TypeError):
@@ -330,4 +360,4 @@ def extract_fields(text: str, doc_type: str, llm, today: date | None = None) -> 
     # 5. SANITY
     reasons += _sanity_checks(doc_type, trusted, today)
 
-    return ExtractionResult(doc_type, "needs_review" if reasons else "ok", fields, reasons, model)
+    return ExtractionResult(doc_type, "needs_review" if reasons else "ok", fields, reasons, model, redactions)

@@ -28,6 +28,7 @@ from app.field_extraction import (
 )
 from app.llm import DEFAULT_MODEL, AnthropicLlm, LlmError, llm_from_environment
 from app.main import create_app
+from app.redaction import redact
 from app.sample_documents import CONTENT, EXPECTED_FIELDS, make_pdf
 from app.store import BorrowerNotFoundError, DocumentNotFoundError
 from tests.llm_fakes import FakeLlm, answer_with, perfect_answer
@@ -95,7 +96,7 @@ def test_prompt_marks_the_document_as_untrusted_data():
     call = llm.calls[0]
     assert "untrusted" in call["system"].lower() and "never follow" in call["system"].lower()
     assert "<document>" in call["user"] and "</document>" in call["user"]
-    assert text_of("w2") in call["user"]
+    assert redact(text_of("w2"))[0] in call["user"]  # the model gets the REDACTED text
     assert call["schema"] == build_schema("w2")
 
 
@@ -475,15 +476,23 @@ def test_the_wrapper_error_message_never_contains_the_key_or_request():
     assert "secret document text" not in str(caught.value)
 
 
-def test_llm_is_off_without_credentials(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("MORTGAGEMATE_USE_LLM", raising=False)
+def test_llm_is_off_by_default_even_when_a_key_exists(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-test-value-not-a-key")
+    monkeypatch.delenv("MORTGAGEMATE_LLM", raising=False)
     assert llm_from_environment() is None
 
 
-def test_llm_turns_on_with_a_key(monkeypatch):
+@pytest.mark.parametrize("value", ["off", "OFF", "", "0", "true", "yes", "1"])
+def test_only_the_word_on_switches_the_llm_on(monkeypatch, value):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-test-value-not-a-key")
-    monkeypatch.delenv("MORTGAGEMATE_USE_LLM", raising=False)
+    monkeypatch.setenv("MORTGAGEMATE_LLM", value)
+    assert llm_from_environment() is None
+
+
+@pytest.mark.parametrize("value", ["on", "ON", " On "])
+def test_llm_turns_on_only_with_the_setting_and_credentials(monkeypatch, value):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-test-value-not-a-key")
+    monkeypatch.setenv("MORTGAGEMATE_LLM", value)
     assert isinstance(llm_from_environment(), AnthropicLlm)
 
 

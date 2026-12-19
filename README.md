@@ -50,9 +50,10 @@ alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 
-Turn on LLM field extraction (optional; costs a few cents per document). Either set an API key for this session, or sign in with the `ant` CLI and set `MORTGAGEMATE_USE_LLM=1`:
+Turn on LLM field extraction (optional; costs a few cents per document). It is OFF by default. Read [docs/LLM_DATA_HANDLING.md](docs/LLM_DATA_HANDLING.md) (exactly what is sent, what is removed first), then switch it on with `MORTGAGEMATE_LLM=on` plus either an API key or an `ant auth login` sign-in:
 
 ```powershell
+$env:MORTGAGEMATE_LLM = "on"
 $env:ANTHROPIC_API_KEY = "...your key, never committed..."
 python -m app.eval_extraction   # grades the model against the answer key first
 ```

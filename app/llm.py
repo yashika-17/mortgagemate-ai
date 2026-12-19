@@ -15,6 +15,8 @@ import os
 
 import anthropic
 
+from app.redaction import count_sensitive
+
 # The model is a setting, not a constant buried in code: change it without editing Python.
 DEFAULT_MODEL = "claude-opus-5-5"
 # "low" effort = think briefly. Reading fields out of a short document is not a hard problem,
@@ -35,6 +37,10 @@ class AnthropicLlm:
 
     def complete_json(self, system: str, user: str, schema: dict) -> str:
         """Ask the model for JSON that matches `schema`; return the JSON text."""
+        # Last line of defence: callers are supposed to redact first, but if a secret-looking value
+        # is STILL in the text, refuse to send rather than trust that every caller was careful.
+        if count_sensitive(system) or count_sensitive(user):
+            raise LlmError("refusing to send: the text still contains a sensitive number")
         try:
             response = self._client.beta.messages.create(
                 model=self.model,
@@ -68,11 +74,15 @@ class AnthropicLlm:
 
 
 def llm_from_environment() -> AnthropicLlm | None:
-    """A real client if credentials are configured, otherwise None (extraction is then switched off).
+    """A real client ONLY if the owner switched the LLM on; otherwise None (nothing leaves this computer).
 
-    We only look for the API key variable here. Someone signed in with `ant auth login` can
-    set MORTGAGEMATE_USE_LLM=1 to switch it on without a key.
+    Two things must both be true:
+      1. MORTGAGEMATE_LLM=on          an explicit choice. Having a key lying around is not consent.
+      2. credentials the SDK can use  ANTHROPIC_API_KEY, or a sign-in made with `ant auth login`.
     """
-    if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("MORTGAGEMATE_USE_LLM") == "1":
+    if os.environ.get("MORTGAGEMATE_LLM", "off").strip().lower() != "on":
+        return None
+    try:
         return AnthropicLlm()
-    return None
+    except Exception:  # noqa: BLE001 - e.g. the SDK found no credentials; stay switched off
+        return None

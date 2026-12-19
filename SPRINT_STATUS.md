@@ -54,7 +54,7 @@
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
-- [ ] Run `python -m app.eval_extraction` once with real credentials (set `ANTHROPIC_API_KEY`, or `ant auth login` then `MORTGAGEMATE_USE_LLM=1`) and record the numbers here.
+- [ ] Run `python -m app.eval_extraction` once with real credentials (set `MORTGAGEMATE_LLM=on` and `ANTHROPIC_API_KEY`, or `ant auth login`) and record the numbers here.
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
