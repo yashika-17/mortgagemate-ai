@@ -243,7 +243,13 @@ def test_simultaneous_uploads_of_different_types_are_all_kept(new_store):
     assert len(store.documents_for("B-1")) == 4
 
 
-@pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="only meaningful with a real PostgreSQL server")
-def test_this_run_really_uses_postgres():
-    # A guard so CI cannot silently skip the PostgreSQL tests and still show green.
-    assert os.environ["TEST_DATABASE_URL"].startswith("postgresql")
+def test_github_actions_really_runs_the_postgres_tests():
+    # On GitHub Actions the PostgreSQL tests MUST run. If someone breaks the workflow so
+    # TEST_DATABASE_URL disappears, the postgres backend would silently vanish from
+    # conftest.py and everything would still look green. This test fails instead.
+    if not os.environ.get("GITHUB_ACTIONS"):
+        pytest.skip("only checked on GitHub Actions")
+    assert os.environ.get("TEST_DATABASE_URL", "").startswith("postgresql")
+    from tests.conftest import BACKENDS  # noqa: PLC0415
+
+    assert "postgres" in BACKENDS
