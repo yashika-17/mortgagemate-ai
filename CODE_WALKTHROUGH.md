@@ -141,6 +141,57 @@ python -m uvicorn app.main:app --reload
 ```
 then open <http://127.0.0.1:8000/docs>: an interactive page with a button for every endpoint.
 
+## Sprint 4: a real database (data survives restarts)
+
+Before: borrowers lived in a Python dictionary, so everything vanished when the server stopped.
+Now: they can live in a **database**, a program built to store data safely and let many requests use it at once.
+
+**Words to know**
+
+| Word | Plain meaning |
+|------|---------------|
+| **table** | A spreadsheet-like grid. One row per thing, one column per fact. We have `borrowers` and `documents`. |
+| **primary key** | The unique number that identifies a row (`id`). |
+| **foreign key** | A column that points at a row in another table. `documents.borrower_pk` points at `borrowers.id`, so a document can never belong to a borrower that does not exist. |
+| **SQL** | The language databases understand (`SELECT`, `INSERT`...). We do not write it by hand. |
+| **SQLAlchemy** | A Python library that writes the SQL for us, and works with SQLite *and* PostgreSQL. |
+| **ORM** | "Object-relational mapper": a Python class (`BorrowerRow`) stands for a table, an object stands for a row. |
+| **session** | One short conversation with the database. |
+| **transaction** | A group of changes that all succeed or are all undone. Half-finished work is never saved. |
+| **migration (Alembic)** | A numbered script that changes the database structure. Everyone who runs `alembic upgrade head` gets the identical tables. Like Git, but for the database structure. |
+| **SQLite / PostgreSQL** | SQLite is a database inside one file (no server, perfect for development). PostgreSQL is a real server used in production. |
+
+**New files**
+
+| File | What it does |
+|------|--------------|
+| `app/orm.py` | Describes the two tables as Python classes. |
+| `app/db.py` | Builds the connection ("engine") from the `DATABASE_URL` setting. |
+| `app/sql_store.py` | `SqlBorrowerStore`: same methods as the in-memory store, but saves to the database. |
+| `app/store.py` | Now holds the in-memory store (with a lock and copies, see below) and the shared error types. |
+| `alembic/` | The migration scripts. `0001` creates both tables. |
+
+**The key idea: two stores, same methods.** `main.py` only calls `store.add(...)`, `store.get(...)` and so on. It does not know whether a dictionary or a database answers. That is why switching to a database changed almost nothing in the API. `tests/test_store_contract.py` runs the SAME tests against both, so they are proven to behave alike. `tests/conftest.py` makes every API test run once per backend too.
+
+**Problems the database solves (and the tests prove)**
+1. *Restarts:* data is still there after the server stops and starts (`test_data_survives_a_restart`).
+2. *Two requests at the same instant:* both could see "B-7 is free" and both insert it. The database itself refuses the second (a `UNIQUE` rule), so exactly one wins (`test_ten_simultaneous_creates...`). The in-memory store now uses a lock for the same reason.
+3. *Lost updates:* two uploads at once could erase each other's document type. A concurrency test caught this on SQLite; fixed with a lock (PostgreSQL also uses a row lock).
+4. *Half-saved data:* `add_many` is one transaction: if one borrower in a batch is a duplicate, none are saved.
+5. *Structure drift:* `test_migration_matches_the_python_table_descriptions` fails if someone changes `orm.py` without writing a migration.
+
+**Two honest trade-offs (good to mention in an interview)**
+- Money is stored as `Float`. Production systems use an exact decimal type; we kept float so values match what the rules were written for.
+- File contents are stored inside the database for now. Sprint 5 (OCR) may move them to disk or object storage.
+
+**Using it**
+```
+$env:DATABASE_URL = "sqlite:///mortgagemate.db"     # PowerShell; omit this line to stay in memory
+alembic upgrade head                                 # create the tables (once)
+python -m uvicorn app.main:app --reload              # the 120 borrowers load on first start only
+```
+On GitHub, every push also starts a real PostgreSQL server and runs the migrations and all the tests against it.
+
 ## How to run things
 ```
 python -m pytest -q            # run all tests

@@ -22,15 +22,19 @@
 - `Borrower` dataclass with validation, JSON loader with clear errors, 120 synthetic borrowers, portfolio summary.
 - Code review after commit found 6 gaps (NaN, infinity, bool, wrong types, string document list, duplicate ids); fixed with tests.
 
-## Current sprint
-**Sprint 3: FastAPI, REST, HTTP, Pydantic** (branch `sprint-3/fastapi`)
+### Sprint 3: FastAPI, REST, HTTP, Pydantic (closed 2026-12-19)
+- 8 endpoints, safe document upload (type, size, file-signature, filename checks), paging and filtering. On GitHub.
 
-Built: 8 endpoints, upload with 5 safety checks, paging and filtering, in-memory store, 198 API tests.
-Verified with a real uvicorn server and curl, not just TestClient.
+## Current sprint
+**Sprint 4: SQL, PostgreSQL, SQLAlchemy, Alembic** (branch `sprint-4/database`)
+
+Built: ORM tables, `SqlBorrowerStore`, Alembic migration 0001, `DATABASE_URL` switch, concurrency fixes.
+Verified: 1,124 tests locally (SQLite); real start / stop / restart check shows data persists;
+GitHub Actions runs the migrations and all tests against a real PostgreSQL 16 server.
 
 ### To do
-- [ ] One short comprehension question.
-- [ ] Push to GitHub (needs the user to create an empty repository).
+- [ ] Confirm the GitHub Actions run is green (PostgreSQL path).
+- [ ] Open question from Sprint 3 and a Sprint 4 comprehension question.
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
@@ -42,11 +46,12 @@ Verified with a real uvicorn server and curl, not just TestClient.
 
 ## Tests executed
 Sprint 0: environment checks only.
-Sprint 3: `python -m pytest -q` -> 838 passed; real server checked with curl..
+Sprint 3: 838 passed; real server checked with curl.
+Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real server; PostgreSQL run in CI.
 
 ## Known issues
-- Docker and PostgreSQL not installed (not needed until Sprint 4).
-- No GitHub remote yet (project is local only).
+- Docker and PostgreSQL are not installed locally; PostgreSQL is exercised in GitHub Actions only. Install Docker later for local PostgreSQL.
+- Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 4 (SQL, PostgreSQL, SQLAlchemy, Alembic): replace the in-memory store.
+Sprint 5 (PDFs, OCR, document classification).

@@ -2,6 +2,17 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 4
+### Added
+- SQLAlchemy ORM (`app/orm.py`), database connection (`app/db.py`), `SqlBorrowerStore` (`app/sql_store.py`).
+- Alembic migrations (`alembic/`, revision 0001). `DATABASE_URL` selects the database; unset = in memory.
+- `add_many` (all-or-nothing batch). Seeding only happens when the store is empty.
+- CI now starts a real PostgreSQL server, runs the migrations (upgrade, check, downgrade) and all tests against it.
+- Tests: store contract on every backend, restart persistence, migrations, constraints, concurrency (about 290 new).
+### Fixed
+- In-memory store: duplicate-id race (added a lock) and shared-object aliasing (now stores/returns copies).
+- SQLite lost-update race when documents were uploaded at the same moment (found by a concurrency test).
+
 ## Sprint 3
 ### Added
 - FastAPI app (`app/main.py`), Pydantic schemas, in-memory store, document upload with type/size/signature checks.

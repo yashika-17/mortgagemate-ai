@@ -15,6 +15,10 @@ __pycache__/
 .coverage
 htmlcov/
 
+# --- Local databases ---
+*.db
+*.sqlite3
+
 # --- Uploaded / generated data (synthetic, but still kept out of Git) ---
 data/uploads/
 data/vectorstore/

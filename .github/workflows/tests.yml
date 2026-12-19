@@ -1,5 +1,8 @@
 # Runs the whole test suite on GitHub every time code is pushed or a pull request is opened.
 # A green check next to a commit means: all tests passed on a clean machine, not just on mine.
+#
+# Since Sprint 4 it also starts a REAL PostgreSQL server next to the tests, so the database
+# code and the migrations are proven on PostgreSQL, not only on the SQLite used locally.
 name: tests
 
 on:
@@ -9,6 +12,28 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest   # a fresh Linux machine GitHub lends us for a few minutes
+
+    services:
+      postgres:
+        image: postgres:16
+        # These values only exist for the few minutes this throwaway test server lives.
+        # They protect nothing and are not secrets: the server is deleted after the run.
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_throwaway_password
+          POSTGRES_DB: mortgagemate_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d mortgagemate_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://ci_user:ci_throwaway_password@localhost:5432/mortgagemate_ci
+      TEST_DATABASE_URL: postgresql+psycopg://ci_user:ci_throwaway_password@localhost:5432/mortgagemate_ci
+
     steps:
       - uses: actions/checkout@v4          # download our code onto that machine
       - uses: actions/setup-python@v5      # install Python
@@ -16,4 +41,13 @@ jobs:
           python-version: "3.12"
           cache: pip                       # remember downloaded packages to go faster next time
       - run: pip install -r requirements.txt
+
+      # Prove the migrations work on PostgreSQL: build the tables, check the migration
+      # matches app/orm.py exactly, undo it, and build it again.
+      - run: alembic upgrade head
+      - run: alembic check
+      - run: alembic downgrade base
+      - run: alembic upgrade head
+      - run: alembic downgrade base
+
       - run: python -m pytest -q

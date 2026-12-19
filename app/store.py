@@ -1,10 +1,16 @@
-"""In-memory storage: a Python dictionary that pretends to be a database.
+"""Storage for borrowers and their documents.
 
-"In memory" means everything vanishes when the server stops. That is on purpose
-for Sprint 3: we learn HTTP first, and Sprint 4 swaps this class for PostgreSQL
-without the API code having to change (it only calls the methods below).
+There are two interchangeable "stores" with the SAME methods:
+
+    InMemoryBorrowerStore  (this file)       a Python dictionary: fast, vanishes on restart
+    SqlBorrowerStore       (app/sql_store.py) a real database: survives restarts
+
+The API (main.py) only calls the methods, so it does not know or care which one it has.
+tests/test_store_contract.py runs the same tests against both, to prove they behave alike.
 """
 
+import copy
+import threading
 import uuid
 from dataclasses import dataclass
 
@@ -32,47 +38,72 @@ class StoredDocument:
     content: bytes     # kept so Sprint 5 (OCR) can read the file later
 
 
-class BorrowerStore:
+class InMemoryBorrowerStore:
     def __init__(self) -> None:
-        # Two dictionaries: look things up by borrower_id instantly.
         self._borrowers: dict[str, Borrower] = {}
         self._documents: dict[str, list[StoredDocument]] = {}
+        # Web servers handle several requests at once. Without a lock, two requests could
+        # both see "id is free" and both insert it. The lock lets one at a time through.
+        self._lock = threading.Lock()
 
     def add(self, borrower: Borrower) -> Borrower:
-        if borrower.borrower_id in self._borrowers:
-            raise DuplicateBorrowerError(borrower.borrower_id)
-        self._borrowers[borrower.borrower_id] = borrower
-        self._documents[borrower.borrower_id] = []
-        return borrower
+        return self.add_many([borrower])[0]
+
+    def add_many(self, borrowers: list[Borrower]) -> list[Borrower]:
+        """Add all of them, or none: if any id is a duplicate, nothing is added."""
+        with self._lock:
+            ids = [b.borrower_id for b in borrowers]
+            for borrower_id in ids:
+                if borrower_id in self._borrowers:
+                    raise DuplicateBorrowerError(borrower_id)
+            if len(set(ids)) != len(ids):
+                raise DuplicateBorrowerError("duplicate id inside the batch")
+            for borrower in borrowers:
+                # Store a COPY, so changing the object you passed in later cannot
+                # secretly change what is stored (a real database behaves this way too).
+                self._borrowers[borrower.borrower_id] = copy.deepcopy(borrower)
+                self._documents[borrower.borrower_id] = []
+            return [copy.deepcopy(b) for b in borrowers]
 
     def get(self, borrower_id: str) -> Borrower:
-        try:
-            return self._borrowers[borrower_id]
-        except KeyError:  # a dictionary raises KeyError when the key is missing
-            raise BorrowerNotFoundError(borrower_id) from None
+        with self._lock:
+            try:
+                return copy.deepcopy(self._borrowers[borrower_id])
+            except KeyError:  # a dictionary raises KeyError when the key is missing
+                raise BorrowerNotFoundError(borrower_id) from None
 
     def all(self) -> list[Borrower]:
-        return list(self._borrowers.values())
+        with self._lock:
+            return [copy.deepcopy(b) for b in self._borrowers.values()]
 
     def add_document(
         self, borrower_id: str, doc_type: str, filename: str, content_type: str, content: bytes
     ) -> StoredDocument:
-        borrower = self.get(borrower_id)  # raises BorrowerNotFoundError if unknown
-        document = StoredDocument(
-            document_id=str(uuid.uuid4()),  # a random unique id like "3f2b8c1e-..."
-            borrower_id=borrower_id,
-            doc_type=doc_type,
-            filename=filename,
-            content_type=content_type,
-            size_bytes=len(content),
-            content=content,
-        )
-        self._documents[borrower_id].append(document)
-        # The rules look at borrower.uploaded_documents, so keep that list in sync.
-        if doc_type not in borrower.uploaded_documents:
-            borrower.uploaded_documents.append(doc_type)
-        return document
+        with self._lock:
+            borrower = self._borrowers.get(borrower_id)
+            if borrower is None:
+                raise BorrowerNotFoundError(borrower_id)
+            document = StoredDocument(
+                document_id=str(uuid.uuid4()),  # a random unique id like "3f2b8c1e-..."
+                borrower_id=borrower_id,
+                doc_type=doc_type,
+                filename=filename,
+                content_type=content_type,
+                size_bytes=len(content),
+                content=content,
+            )
+            self._documents[borrower_id].append(document)
+            # The rules look at borrower.uploaded_documents, so keep that list in sync.
+            if doc_type not in borrower.uploaded_documents:
+                borrower.uploaded_documents.append(doc_type)
+            return copy.deepcopy(document)
 
     def documents_for(self, borrower_id: str) -> list[StoredDocument]:
-        self.get(borrower_id)
-        return list(self._documents[borrower_id])
+        with self._lock:
+            if borrower_id not in self._borrowers:
+                raise BorrowerNotFoundError(borrower_id)
+            return copy.deepcopy(self._documents[borrower_id])
+
+
+# Older name, kept so any earlier code that says `BorrowerStore` still works.
+BorrowerStore = InMemoryBorrowerStore

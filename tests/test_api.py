@@ -3,6 +3,9 @@
 TestClient pretends to be a web browser: it sends requests straight into the app,
 no real server needed. `client` below is a fresh, EMPTY app for every test, so
 tests cannot affect each other. `seeded` has the 120 fake borrowers loaded.
+
+Every test here runs once per storage backend (memory, sqlite, and postgres when
+available; see conftest.py), proving the API behaves identically on all of them.
 """
 
 import pytest
@@ -28,13 +31,13 @@ GOOD = {
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app())
+def client(new_store):
+    return TestClient(create_app(store=new_store()))
 
 
 @pytest.fixture
-def seeded():
-    return TestClient(create_app(seed=True))
+def seeded(new_store):
+    return TestClient(create_app(seed=True, store=new_store()))
 
 
 def create(client, **changes):

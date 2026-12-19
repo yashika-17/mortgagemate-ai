@@ -2,6 +2,9 @@
 
     python -m uvicorn app.main:app --reload
 
+By default data lives in memory. To keep it in a database instead, set DATABASE_URL
+and create the tables first (see README):  alembic upgrade head
+
 then open http://127.0.0.1:8000/docs for an interactive page where you can try
 every endpoint with buttons. (uvicorn is the program that actually listens for
 web requests; FastAPI is the code that decides what to answer.)
@@ -10,6 +13,8 @@ HTTP in one minute: a client sends a REQUEST (a method like GET/POST, a path lik
 /borrowers/B-001, optional data) and the server sends back a RESPONSE (a status
 code like 200 = ok, 404 = not found, 422 = bad data, plus data).
 """
+
+import os
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 
@@ -27,7 +32,7 @@ from app.schemas import (
     ReviewOut,
     SummaryOut,
 )
-from app.store import BorrowerNotFoundError, BorrowerStore, DuplicateBorrowerError
+from app.store import BorrowerNotFoundError, DuplicateBorrowerError, InMemoryBorrowerStore
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -40,16 +45,20 @@ FILE_SIGNATURES = {
 }
 
 
-def create_app(seed: bool = False) -> FastAPI:
-    """Build the app. `seed=True` pre-loads the 120 fake borrowers (handy for demos).
+def create_app(seed: bool = False, store=None) -> FastAPI:
+    """Build the app.
+
+    `store` is where data lives: an InMemoryBorrowerStore (the default) or a
+    SqlBorrowerStore. `seed=True` pre-loads the 120 fake borrowers, but only if the
+    store is still empty, so restarting against a real database never duplicates them.
 
     Tests call create_app() to get a fresh empty app each time, so they never
     affect each other.
     """
-    store = BorrowerStore()
-    if seed:
-        for borrower in load_borrowers():
-            store.add(borrower)
+    if store is None:
+        store = InMemoryBorrowerStore()
+    if seed and not store.all():
+        store.add_many(load_borrowers())  # one batch: all 120 or none
 
     app = FastAPI(
         title="MortgageMate AI",
@@ -154,5 +163,16 @@ def create_app(seed: bool = False) -> FastAPI:
     return app
 
 
+def store_from_environment():
+    """Use a database if DATABASE_URL is set; otherwise keep everything in memory."""
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return InMemoryBorrowerStore()
+    from app.db import make_engine  # imported here so plain in-memory use needs no database code
+    from app.sql_store import SqlBorrowerStore
+
+    return SqlBorrowerStore(make_engine(url))
+
+
 # The app uvicorn starts. seed=True so the demo has the 120 borrowers ready.
-app = create_app(seed=True)
+app = create_app(seed=True, store=store_from_environment())

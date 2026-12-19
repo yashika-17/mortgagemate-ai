@@ -22,18 +22,27 @@ Built in 12 sprints. Sprints 0-3 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 | 1 | Deterministic business rules: DTI, missing documents, income consistency | done |
 | 2 | `Borrower` model with validation, JSON loader, 120 synthetic borrowers, 640 tests | done |
 | 3 | FastAPI: borrower and document-upload API, paging, rule-based review, 198 API tests | done |
-| 4 | PostgreSQL, SQLAlchemy, Alembic | next |
+| 4 | SQLAlchemy + Alembic migrations; the same API now runs on a real database (SQLite locally, PostgreSQL in CI); concurrency tests | done |
 | 5-11 | OCR and classification, LLM extraction, RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
 
 ## What works today
 
 - Rules in plain Python (`app/rules.py`) that flag a loan file for human review. They never decide anything.
 - A web API (`app/main.py`) to create borrowers, upload PDF/PNG/JPEG documents (type, size and file-signature checks), and get a review of each file.
-- 838 automated tests, run on every push by GitHub Actions.
+- Data can be stored in a database (SQLite or PostgreSQL) with versioned migrations, so it survives restarts.
+- Over 1,100 automated tests, run on every push by GitHub Actions, including against a real PostgreSQL server.
 
 Run the API with the 120 fake borrowers loaded, then open <http://127.0.0.1:8000/docs>:
 
 ```powershell
+python -m uvicorn app.main:app --reload
+```
+
+Keep the data in a database instead of memory:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///mortgagemate.db"
+alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 

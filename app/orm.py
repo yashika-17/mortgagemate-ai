@@ -1,0 +1,65 @@
+"""The database tables, described as Python classes ("ORM" = object-relational mapper).
+
+Each class below is ONE table. Each `mapped_column` is one column. SQLAlchemy uses
+these descriptions to read and write rows, and Alembic (see /alembic) uses them to
+write the migration scripts that create the tables.
+
+Two tables:
+
+    borrowers  1 ---- * documents
+    one borrower has many uploaded files; each file belongs to exactly one borrower.
+"""
+
+from sqlalchemy import JSON, Float, ForeignKey, Integer, LargeBinary, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    """Every table class inherits from this, so SQLAlchemy can find them all."""
+
+
+class BorrowerRow(Base):
+    __tablename__ = "borrowers"
+
+    # `id` is the database's own row number (the "primary key"). `borrower_id` is OUR id
+    # ("B-001"). It must be unique: the database itself refuses a second "B-001",
+    # even if two requests arrive at the same instant.
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    borrower_id: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+
+    # Float = a decimal number with fractions. NOTE for real money you would normally use
+    # an exact type (Decimal / NUMERIC). We keep float so the database gives back exactly
+    # the numbers our rules in rules.py were written for. A known, deliberate trade-off.
+    stated_monthly_income: Mapped[float] = mapped_column(Float, nullable=False)
+    documented_monthly_income: Mapped[float] = mapped_column(Float, nullable=False)
+    monthly_debt_payments: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # The list of document TYPES on file, e.g. ["w2", "pay_stub"]. Stored as JSON text:
+    # simple, and it works the same on SQLite and PostgreSQL.
+    uploaded_documents: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+
+    documents: Mapped[list["DocumentRow"]] = relationship(
+        back_populates="borrower", cascade="all, delete-orphan", order_by="DocumentRow.id"
+    )
+
+
+class DocumentRow(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+
+    # Foreign key: this number MUST match the `id` of a real row in `borrowers`.
+    # The database refuses a document that points at a borrower that does not exist.
+    # ondelete="CASCADE" = if a borrower is deleted, their documents go with them.
+    borrower_pk: Mapped[int] = mapped_column(
+        ForeignKey("borrowers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    doc_type: Mapped[str] = mapped_column(Text, nullable=False)
+    filename: Mapped[str] = mapped_column(Text, nullable=False)
+    content_type: Mapped[str] = mapped_column(Text, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)  # the raw file
+
+    borrower: Mapped[BorrowerRow] = relationship(back_populates="documents")
