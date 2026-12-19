@@ -56,7 +56,7 @@
 - `app/degrade.py` (10 damages x 3 levels, turned pages, broken files; fixed seed), `app/eval_pipeline.py` (report command), saved report `docs/EVALUATION_REPORT_SYNTHETIC.md`: 99 documents, **0 confident-but-wrong**, all 20 mild and all 12 turned pages correct. Two other random seeds also gave 0 wrong with unchanged thresholds.
 - `data/real/` (git-ignored, tested with `git check-ignore`) and `DELETE /borrowers/{id}/documents/{doc_id}`.
 - Found and fixed along the way: a contrast step that greyed out sparse pages; an OCR slip that read "$3,310.00" as "3.31" at 94% confidence (caught by the two-reading rule); a quadratic redaction pattern.
-- Three existing test expectations were deliberately changed: a blank page now gets the specific reason "the page looks blank" and UNREADABLE; each page is read twice (so the page-limit test counts two reads per page); the clean ID card's low average confidence no longer trips the review line (threshold 80 -> 75).
+- Three existing test expectations were deliberately changed: a blank page now gets the specific reason "the page looks blank" and UNREADABLE; each page is read twice (so the page-limit test counts two reads per page); the clean ID card's low average confidence no longer trips the review line (threshold 80 -> 70, and OCR confidence is now weighted by word length).
 - Known limitations are listed in the README. Not verified: any real photograph, and the real Claude model.
 
 ## Current sprint

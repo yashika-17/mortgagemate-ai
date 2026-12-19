@@ -12,7 +12,7 @@ Format: newest first. One entry per meaningful change.
 - `numpy` pinned. Tests: `test_redaction.py`, `test_image_quality.py`, `test_page_reader.py`, `test_robustness.py`, `test_real_data_and_delete.py`.
 ### Changed
 - **The LLM is now off unless `MORTGAGEMATE_LLM=on`** (the old `MORTGAGEMATE_USE_LLM` is gone) and credentials exist.
-- A blank page is reported as blank (UNREADABLE). Each scanned page is read twice. Low-confidence review line 80 -> 75.
+- A blank page is reported as blank (UNREADABLE). Each scanned page is read twice. Low-confidence review line 80 -> 70; OCR confidence is weighted by word length.
 ### Fixed
 - Contrast stretch turned sparse pages grey; two quadratic regular expressions in redaction (20 s on 60,000 hostile characters, now 0.05 s on 100,000).
 

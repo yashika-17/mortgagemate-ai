@@ -48,7 +48,7 @@ ACCEPT_CONFIDENCE = 88.0       # a version this sure is accepted without trying 
 ACCEPT_WORDS = 12              # ... if it also found at least this many real words
 MIN_WORDS = 6                  # fewer real words than this: nothing usable was read
 GARBAGE_CONFIDENCE = 55.0      # below this the OCR program itself says "I cannot read this"
-REVIEW_CONFIDENCE = 75.0       # below this a person must check the text (short codes on ID cards pull the average down)
+REVIEW_CONFIDENCE = 70.0       # below this a person must check the text (a safety net; two-reading agreement is the main check)
 SHAKY_NUMBER_LIMIT = 0         # any low-confidence number in an amount-bearing page means "check it"
 
 

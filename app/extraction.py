@@ -81,7 +81,8 @@ def tesseract_ocr(png_bytes: bytes) -> OcrResult:
         raise OcrUnavailableError("Tesseract is not installed") from None
 
     lines: dict[tuple, list[str]] = {}
-    confidences: list[float] = []
+    weighted_total = 0.0  # confidence x number of letters, summed
+    letters = 0
     shaky = 0
     for index, word in enumerate(data["text"]):
         word = word.strip()
@@ -90,11 +91,14 @@ def tesseract_ocr(png_bytes: bytes) -> OcrResult:
             continue
         key = (data["block_num"][index], data["par_num"][index], data["line_num"][index])
         lines.setdefault(key, []).append(word)
-        confidences.append(confidence)
+        # Longer words count for more: a one-letter code ("F", "C") is much harder for OCR than a whole
+        # word and would otherwise drag the average of a clean page down.
+        weighted_total += confidence * len(word)
+        letters += len(word)
         if any(char.isdigit() for char in word) and confidence < LOW_WORD_CONFIDENCE:
             shaky += 1
     text = "\n".join(" ".join(words) for words in lines.values())
-    mean = sum(confidences) / len(confidences) if confidences else 0.0
+    mean = weighted_total / letters if letters else 0.0
     return OcrResult(text=text, confidence=mean, shaky_numbers=shaky)
 
 
