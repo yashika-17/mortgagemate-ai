@@ -69,7 +69,7 @@ def test_loads_the_real_data_file():
 
 
 def test_loads_good_file(tmp_path):
-    assert len(load_borrowers(write_json(tmp_path, [GOOD, GOOD]))) == 2
+    assert len(load_borrowers(write_json(tmp_path, [GOOD, {**GOOD, "borrower_id": "B-901"}]))) == 2
 
 
 def test_empty_list_is_fine(tmp_path):
@@ -113,3 +113,37 @@ def test_error_names_the_bad_entry(tmp_path):
     bad = {**GOOD, "name": ""}
     with pytest.raises(BorrowerDataError, match="entry 2"):
         load_borrowers(write_json(tmp_path, [GOOD, bad]))
+
+
+# ---- found in code review: bad types and duplicates ----------------------
+@pytest.mark.parametrize(
+    "field_name, bad_value",
+    [
+        ("monthly_debt_payments", "abc"),
+        ("monthly_debt_payments", float("nan")),
+        ("monthly_debt_payments", float("inf")),
+        ("stated_monthly_income", float("-inf")),
+        ("stated_monthly_income", None),
+        ("documented_monthly_income", True),
+        ("documented_monthly_income", "5000"),
+        ("borrower_id", 5),
+        ("borrower_id", None),
+        ("name", 123),
+        ("uploaded_documents", "w2"),
+        ("uploaded_documents", [1, 2]),
+        ("uploaded_documents", None),
+    ],
+)
+def test_borrower_rejects_wrong_types_and_non_finite_numbers(field_name, bad_value):
+    with pytest.raises(InvalidBorrowerError):
+        Borrower(**{**GOOD, field_name: bad_value})
+
+
+def test_stated_income_zero_is_still_allowed():
+    # Zero is a real data-entry case that rules.py must flag, not a crash.
+    assert Borrower(**{**GOOD, "stated_monthly_income": 0}).stated_monthly_income == 0
+
+
+def test_duplicate_borrower_ids_rejected(tmp_path):
+    with pytest.raises(BorrowerDataError, match="duplicate"):
+        load_borrowers(write_json(tmp_path, [GOOD, GOOD]))

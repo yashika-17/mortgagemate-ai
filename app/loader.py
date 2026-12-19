@@ -32,6 +32,7 @@ def load_borrowers(path: Path | str = DEFAULT_PATH) -> list[Borrower]:
         raise BorrowerDataError(f"{path}: expected a list of borrowers at the top level")
 
     borrowers = []
+    seen_ids = set()  # a set remembers what we have seen and answers "seen this before?" instantly
     for position, entry in enumerate(entries, start=1):
         try:
             borrowers.append(Borrower(**entry))
@@ -39,4 +40,8 @@ def load_borrowers(path: Path | str = DEFAULT_PATH) -> list[Borrower]:
             raise BorrowerDataError(f"entry {position}: {error}") from error
         except InvalidBorrowerError as error:  # impossible values
             raise BorrowerDataError(f"entry {position}: {error}") from error
+
+        if borrowers[-1].borrower_id in seen_ids:
+            raise BorrowerDataError(f"entry {position}: duplicate borrower_id {borrowers[-1].borrower_id}")
+        seen_ids.add(borrowers[-1].borrower_id)
     return borrowers
