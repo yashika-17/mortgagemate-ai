@@ -27,7 +27,7 @@ Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case te
 - [x] Pytest suite for the rules: 462 cases in `tests/test_rules.py` (edge cases, boundaries, sweeps).
 - [x] `Borrower` class, JSON loader, error handling, 120 synthetic borrowers (`app/generate_data.py`).
 - [x] User wrote the negative-debt check (missed `self.` first time, fixed).
-- [ ] Exercise: `review_flags` and `summarize` in `app/portfolio.py`.
+- [x] `review_flags`, `summarize` in `app/portfolio.py` (written by Claude at user's request, explained line by line).
 - [ ] One short check question.
 
 ## Concepts learned (verified)
@@ -40,7 +40,7 @@ Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case te
 
 ## Tests executed
 Sprint 0: environment checks only.
-Sprint 2: `python -m pytest -q` -> 490 passed (before portfolio tests).
+Sprint 2: `python -m pytest -q` -> 490 passed -> now 625 passed with portfolio tests.
 
 ## Known issues
 - Docker and PostgreSQL not installed (not needed until Sprint 4).

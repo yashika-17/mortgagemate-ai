@@ -77,8 +77,11 @@ Makes the 120 fake borrowers in `data/borrowers.json`. It uses a random-number g
 ### `app/report.py`: the printed summary
 Takes the borrowers from `sample_data.py` and prints one block per person. (Later we will point it at the 120 loaded borrowers.)
 
-### `app/portfolio.py`: YOUR exercise
-`review_flags(borrower)` returns the list of problems for one person. `summarize(borrowers)` loops over everybody and counts problems. Same ideas as `report.py`, just returning data instead of printing.
+### `app/portfolio.py`: one person, then everyone
+- `review_flags(borrower)` runs the three rules on ONE borrower and returns a list of problem texts, e.g. `["DTI needs review", "missing documents"]`. An empty list `[]` means no problems.
+- `summarize(borrowers)` loops over a list of borrowers, calls `review_flags` for each, and adds 1 to the right counters in a dictionary. It returns that dictionary.
+- `main()` loads the 120 people with the loader, summarizes, and prints the numbers. Run it with `python -m app.portfolio`.
+- Two ideas to notice: an empty list counts as False in an `if` (so `if missing:` means "if anything is missing"), and `+= 1` means "add 1 to what is already there".
 
 ### `tests/` and `pytest.ini`
 - A test is a function starting with `test_` containing an `assert` ("this must be true").
