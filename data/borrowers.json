@@ -1,0 +1,1481 @@
+[
+  {
+    "borrower_id": "B-001",
+    "name": "Asha Verma",
+    "stated_monthly_income": 8500.0,
+    "documented_monthly_income": 8400.0,
+    "monthly_debt_payments": 2100.0,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-002",
+    "name": "Daniel Ortiz",
+    "stated_monthly_income": 6000.0,
+    "documented_monthly_income": 4900.0,
+    "monthly_debt_payments": 2950.0,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-003",
+    "name": "Mei Chen",
+    "stated_monthly_income": 0.0,
+    "documented_monthly_income": 7200.0,
+    "monthly_debt_payments": 1800.0,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-004",
+    "name": "Tomas Novak",
+    "stated_monthly_income": 5200.0,
+    "documented_monthly_income": 5300.0,
+    "monthly_debt_payments": 0.0,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-005",
+    "name": "Priya Nair",
+    "stated_monthly_income": 9800.0,
+    "documented_monthly_income": 9000.0,
+    "monthly_debt_payments": 4400.0,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-006",
+    "name": "Elena Petrov",
+    "stated_monthly_income": 10492.83,
+    "documented_monthly_income": 10202.4,
+    "monthly_debt_payments": 1476.97,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "w2",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-007",
+    "name": "Omar Rahimi",
+    "stated_monthly_income": 2897.28,
+    "documented_monthly_income": 2926.84,
+    "monthly_debt_payments": 367.31,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-008",
+    "name": "Priya Khan",
+    "stated_monthly_income": 9865.82,
+    "documented_monthly_income": 7907.01,
+    "monthly_debt_payments": 514.45,
+    "uploaded_documents": [
+      "pay_stub",
+      "w2",
+      "bank_statement",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-009",
+    "name": "Daniel Rahimi",
+    "stated_monthly_income": 14465.16,
+    "documented_monthly_income": 13881.8,
+    "monthly_debt_payments": 1165.98,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-010",
+    "name": "Omar Tanaka",
+    "stated_monthly_income": 9202.85,
+    "documented_monthly_income": 5627.14,
+    "monthly_debt_payments": 6173.42,
+    "uploaded_documents": [
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-011",
+    "name": "Lucas Garcia",
+    "stated_monthly_income": 14815.27,
+    "documented_monthly_income": 10297.08,
+    "monthly_debt_payments": 4977.04,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-012",
+    "name": "Lucas Rahimi",
+    "stated_monthly_income": 6940.88,
+    "documented_monthly_income": 6940.88,
+    "monthly_debt_payments": 1954.56,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-013",
+    "name": "Hana Rossi",
+    "stated_monthly_income": 7243.19,
+    "documented_monthly_income": 5803.69,
+    "monthly_debt_payments": 4873.07,
+    "uploaded_documents": [
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-014",
+    "name": "Hana Rahimi",
+    "stated_monthly_income": 0.0,
+    "documented_monthly_income": 3327.36,
+    "monthly_debt_payments": 789.15,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-015",
+    "name": "Diego Haddad",
+    "stated_monthly_income": 4285.89,
+    "documented_monthly_income": 4302.6,
+    "monthly_debt_payments": 1267.96,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-016",
+    "name": "Ivan Reyes",
+    "stated_monthly_income": 14966.57,
+    "documented_monthly_income": 15349.39,
+    "monthly_debt_payments": 3185.79,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-017",
+    "name": "Raj Rossi",
+    "stated_monthly_income": 3294.1,
+    "documented_monthly_income": 3303.69,
+    "monthly_debt_payments": 1247.54,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "w2",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-018",
+    "name": "Nina Silva",
+    "stated_monthly_income": 12107.48,
+    "documented_monthly_income": 11693.6,
+    "monthly_debt_payments": 1778.04,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "w2",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-019",
+    "name": "Lucas Patel",
+    "stated_monthly_income": 8846.02,
+    "documented_monthly_income": 9148.26,
+    "monthly_debt_payments": 2267.67,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-020",
+    "name": "Omar Costa",
+    "stated_monthly_income": 14418.75,
+    "documented_monthly_income": 9514.4,
+    "monthly_debt_payments": 9942.85,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-021",
+    "name": "Raj Silva",
+    "stated_monthly_income": 14336.87,
+    "documented_monthly_income": 13719.26,
+    "monthly_debt_payments": 3016.15,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-022",
+    "name": "Hana Garcia",
+    "stated_monthly_income": 5813.21,
+    "documented_monthly_income": 3795.73,
+    "monthly_debt_payments": 1102.39,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-023",
+    "name": "Elena Haddad",
+    "stated_monthly_income": 7976.25,
+    "documented_monthly_income": 7976.25,
+    "monthly_debt_payments": 4306.21,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-024",
+    "name": "Nina Haddad",
+    "stated_monthly_income": 2589.89,
+    "documented_monthly_income": 2589.89,
+    "monthly_debt_payments": 179.81,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-025",
+    "name": "Ivan Khan",
+    "stated_monthly_income": 5980.97,
+    "documented_monthly_income": 6114.56,
+    "monthly_debt_payments": 1363.35,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-026",
+    "name": "Daniel Kim",
+    "stated_monthly_income": 3679.07,
+    "documented_monthly_income": 3679.07,
+    "monthly_debt_payments": 614.1,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-027",
+    "name": "Lucas Rossi",
+    "stated_monthly_income": 11602.67,
+    "documented_monthly_income": 7517.34,
+    "monthly_debt_payments": 998.51,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-028",
+    "name": "Mei Haddad",
+    "stated_monthly_income": 8282.85,
+    "documented_monthly_income": 6642.89,
+    "monthly_debt_payments": 620.2,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-029",
+    "name": "Asha Kim",
+    "stated_monthly_income": 4578.89,
+    "documented_monthly_income": 4533.58,
+    "monthly_debt_payments": 551.92,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-030",
+    "name": "Kenji Khan",
+    "stated_monthly_income": 5815.04,
+    "documented_monthly_income": 4103.98,
+    "monthly_debt_payments": 1163.9,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-031",
+    "name": "Nina Larsen",
+    "stated_monthly_income": 14608.87,
+    "documented_monthly_income": 14608.87,
+    "monthly_debt_payments": 10944.82,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-032",
+    "name": "Elena Reyes",
+    "stated_monthly_income": 4467.91,
+    "documented_monthly_income": 3131.75,
+    "monthly_debt_payments": 2342.66,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-033",
+    "name": "Amara Haddad",
+    "stated_monthly_income": 2996.77,
+    "documented_monthly_income": 3016.32,
+    "monthly_debt_payments": 799.94,
+    "uploaded_documents": [
+      "photo_id",
+      "pay_stub",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-034",
+    "name": "Samuel Costa",
+    "stated_monthly_income": 5820.18,
+    "documented_monthly_income": 5795.28,
+    "monthly_debt_payments": 1530.8,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-035",
+    "name": "Diego Tanaka",
+    "stated_monthly_income": 14951.21,
+    "documented_monthly_income": 14600.16,
+    "monthly_debt_payments": 1799.24,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-036",
+    "name": "Tomas Nair",
+    "stated_monthly_income": 4471.84,
+    "documented_monthly_income": 3366.94,
+    "monthly_debt_payments": 1261.81,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "w2",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-037",
+    "name": "Samuel Khan",
+    "stated_monthly_income": 0.0,
+    "documented_monthly_income": 5805.82,
+    "monthly_debt_payments": 1712.7,
+    "uploaded_documents": [
+      "pay_stub",
+      "w2",
+      "photo_id",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-038",
+    "name": "Mei Petrov",
+    "stated_monthly_income": 11470.15,
+    "documented_monthly_income": 11199.44,
+    "monthly_debt_payments": 2974.19,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "bank_statement",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-039",
+    "name": "Raj Petrov",
+    "stated_monthly_income": 12866.85,
+    "documented_monthly_income": 12391.83,
+    "monthly_debt_payments": 2059.64,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-040",
+    "name": "Diego Costa",
+    "stated_monthly_income": 9511.34,
+    "documented_monthly_income": 9693.03,
+    "monthly_debt_payments": 3441.84,
+    "uploaded_documents": [
+      "photo_id",
+      "pay_stub",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-041",
+    "name": "Omar Novak",
+    "stated_monthly_income": 9406.56,
+    "documented_monthly_income": 9279.24,
+    "monthly_debt_payments": 600.17,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-042",
+    "name": "Lucas Petrov",
+    "stated_monthly_income": 6920.98,
+    "documented_monthly_income": 6920.98,
+    "monthly_debt_payments": 5810.4,
+    "uploaded_documents": [
+      "photo_id",
+      "w2",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-043",
+    "name": "Hana Ortiz",
+    "stated_monthly_income": 2809.83,
+    "documented_monthly_income": 2809.83,
+    "monthly_debt_payments": 448.51,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-044",
+    "name": "Asha Khan",
+    "stated_monthly_income": 13232.42,
+    "documented_monthly_income": 13179.89,
+    "monthly_debt_payments": 4227.41,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-045",
+    "name": "Raj Okafor",
+    "stated_monthly_income": 7480.82,
+    "documented_monthly_income": 7685.29,
+    "monthly_debt_payments": 545.42,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-046",
+    "name": "Samuel Petrov",
+    "stated_monthly_income": 14240.46,
+    "documented_monthly_income": 13782.73,
+    "monthly_debt_payments": 5272.28,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-047",
+    "name": "Sofia Ortiz",
+    "stated_monthly_income": 6821.09,
+    "documented_monthly_income": 5771.04,
+    "monthly_debt_payments": 1323.36,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-048",
+    "name": "Mei Okafor",
+    "stated_monthly_income": 11359.82,
+    "documented_monthly_income": 11403.5,
+    "monthly_debt_payments": 4037.73,
+    "uploaded_documents": [
+      "pay_stub",
+      "w2",
+      "photo_id",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-049",
+    "name": "Amara Kim",
+    "stated_monthly_income": 10289.44,
+    "documented_monthly_income": 10289.44,
+    "monthly_debt_payments": 937.64,
+    "uploaded_documents": [
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-050",
+    "name": "Samuel Costa",
+    "stated_monthly_income": 11215.11,
+    "documented_monthly_income": 11215.11,
+    "monthly_debt_payments": 8029.7,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-051",
+    "name": "Leila Rahimi",
+    "stated_monthly_income": 6261.87,
+    "documented_monthly_income": 6261.87,
+    "monthly_debt_payments": 3536.49,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-052",
+    "name": "Kenji Larsen",
+    "stated_monthly_income": 8027.0,
+    "documented_monthly_income": 8349.03,
+    "monthly_debt_payments": 1654.78,
+    "uploaded_documents": [
+      "photo_id",
+      "pay_stub",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-053",
+    "name": "Omar Khan",
+    "stated_monthly_income": 10798.17,
+    "documented_monthly_income": 10798.17,
+    "monthly_debt_payments": 8971.12,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-054",
+    "name": "Elena Khan",
+    "stated_monthly_income": 4341.92,
+    "documented_monthly_income": 4390.23,
+    "monthly_debt_payments": 1626.91,
+    "uploaded_documents": [
+      "photo_id",
+      "w2",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-055",
+    "name": "Omar Silva",
+    "stated_monthly_income": 11479.32,
+    "documented_monthly_income": 11074.76,
+    "monthly_debt_payments": 2087.92,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-056",
+    "name": "Leila Larsen",
+    "stated_monthly_income": 12551.37,
+    "documented_monthly_income": 12551.37,
+    "monthly_debt_payments": 2551.71,
+    "uploaded_documents": [
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-057",
+    "name": "Lucas Brown",
+    "stated_monthly_income": 14848.66,
+    "documented_monthly_income": 14848.66,
+    "monthly_debt_payments": 11976.49,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-058",
+    "name": "Sofia Rahimi",
+    "stated_monthly_income": 8125.87,
+    "documented_monthly_income": 8125.87,
+    "monthly_debt_payments": 2658.42,
+    "uploaded_documents": [
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-059",
+    "name": "Omar Kim",
+    "stated_monthly_income": 3468.54,
+    "documented_monthly_income": 3406.01,
+    "monthly_debt_payments": 484.44,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-060",
+    "name": "Daniel Khan",
+    "stated_monthly_income": 11174.37,
+    "documented_monthly_income": 11174.37,
+    "monthly_debt_payments": 795.57,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-061",
+    "name": "Marcus Verma",
+    "stated_monthly_income": 12911.14,
+    "documented_monthly_income": 13487.06,
+    "monthly_debt_payments": 3925.41,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "w2",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-062",
+    "name": "Marcus Haddad",
+    "stated_monthly_income": 14284.27,
+    "documented_monthly_income": 14843.7,
+    "monthly_debt_payments": 2552.54,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-063",
+    "name": "Leila Nair",
+    "stated_monthly_income": 5911.69,
+    "documented_monthly_income": 6011.52,
+    "monthly_debt_payments": 1054.19,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-064",
+    "name": "Priya Rahimi",
+    "stated_monthly_income": 14759.02,
+    "documented_monthly_income": 14759.02,
+    "monthly_debt_payments": 10135.86,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-065",
+    "name": "Ivan Rossi",
+    "stated_monthly_income": 4771.61,
+    "documented_monthly_income": 4749.99,
+    "monthly_debt_payments": 754.04,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-066",
+    "name": "Daniel Verma",
+    "stated_monthly_income": 12936.39,
+    "documented_monthly_income": 12356.95,
+    "monthly_debt_payments": 3844.41,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-067",
+    "name": "Elena Khan",
+    "stated_monthly_income": 14370.15,
+    "documented_monthly_income": 13870.62,
+    "monthly_debt_payments": 815.15,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "photo_id",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-068",
+    "name": "Tomas Costa",
+    "stated_monthly_income": 8312.92,
+    "documented_monthly_income": 8400.95,
+    "monthly_debt_payments": 1427.62,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-069",
+    "name": "Mei Costa",
+    "stated_monthly_income": 2820.98,
+    "documented_monthly_income": 2950.23,
+    "monthly_debt_payments": 771.61,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-070",
+    "name": "Diego Patel",
+    "stated_monthly_income": 11132.68,
+    "documented_monthly_income": 11132.68,
+    "monthly_debt_payments": 931.0,
+    "uploaded_documents": [
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-071",
+    "name": "Ivan Garcia",
+    "stated_monthly_income": 7854.73,
+    "documented_monthly_income": 7730.02,
+    "monthly_debt_payments": 1704.22,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "bank_statement",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-072",
+    "name": "Leila Petrov",
+    "stated_monthly_income": 10444.81,
+    "documented_monthly_income": 7404.03,
+    "monthly_debt_payments": 2960.18,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-073",
+    "name": "Omar Rahimi",
+    "stated_monthly_income": 12821.68,
+    "documented_monthly_income": 12821.68,
+    "monthly_debt_payments": 7028.82,
+    "uploaded_documents": [
+      "photo_id",
+      "w2",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-074",
+    "name": "Diego Rossi",
+    "stated_monthly_income": 9623.12,
+    "documented_monthly_income": 9623.12,
+    "monthly_debt_payments": 1549.43,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-075",
+    "name": "Nina Khan",
+    "stated_monthly_income": 0.0,
+    "documented_monthly_income": 6754.24,
+    "monthly_debt_payments": 1900.58,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-076",
+    "name": "Leila Verma",
+    "stated_monthly_income": 3570.16,
+    "documented_monthly_income": 3570.16,
+    "monthly_debt_payments": 754.13,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-077",
+    "name": "Ivan Patel",
+    "stated_monthly_income": 3663.17,
+    "documented_monthly_income": 3592.18,
+    "monthly_debt_payments": 1019.42,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-078",
+    "name": "Amara Novak",
+    "stated_monthly_income": 6634.89,
+    "documented_monthly_income": 6634.89,
+    "monthly_debt_payments": 924.92,
+    "uploaded_documents": [
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-079",
+    "name": "Kenji Haddad",
+    "stated_monthly_income": 11786.01,
+    "documented_monthly_income": 9524.95,
+    "monthly_debt_payments": 6206.71,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-080",
+    "name": "Priya Brown",
+    "stated_monthly_income": 7011.01,
+    "documented_monthly_income": 6749.21,
+    "monthly_debt_payments": 1988.65,
+    "uploaded_documents": [
+      "w2",
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-081",
+    "name": "Sofia Brown",
+    "stated_monthly_income": 3782.35,
+    "documented_monthly_income": 3774.3,
+    "monthly_debt_payments": 544.02,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-082",
+    "name": "Elena Tanaka",
+    "stated_monthly_income": 3926.09,
+    "documented_monthly_income": 3956.33,
+    "monthly_debt_payments": 833.42,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-083",
+    "name": "Leila Rahimi",
+    "stated_monthly_income": 3564.76,
+    "documented_monthly_income": 3534.88,
+    "monthly_debt_payments": 834.74,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-084",
+    "name": "Fatima Khan",
+    "stated_monthly_income": 6216.91,
+    "documented_monthly_income": 6216.91,
+    "monthly_debt_payments": 4211.66,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "w2",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-085",
+    "name": "Leila Reyes",
+    "stated_monthly_income": 5808.08,
+    "documented_monthly_income": 5838.28,
+    "monthly_debt_payments": 750.15,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-086",
+    "name": "Sofia Costa",
+    "stated_monthly_income": 8373.91,
+    "documented_monthly_income": 8191.96,
+    "monthly_debt_payments": 1214.84,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-087",
+    "name": "Kenji Reyes",
+    "stated_monthly_income": 10764.79,
+    "documented_monthly_income": 6651.05,
+    "monthly_debt_payments": 7189.0,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-088",
+    "name": "Sofia Larsen",
+    "stated_monthly_income": 11861.97,
+    "documented_monthly_income": 11861.97,
+    "monthly_debt_payments": 5927.92,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-089",
+    "name": "Asha Chen",
+    "stated_monthly_income": 9249.77,
+    "documented_monthly_income": 9609.98,
+    "monthly_debt_payments": 2287.95,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-090",
+    "name": "Lucas Brown",
+    "stated_monthly_income": 5361.56,
+    "documented_monthly_income": 5361.56,
+    "monthly_debt_payments": 1790.6,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-091",
+    "name": "Mei Brown",
+    "stated_monthly_income": 8987.05,
+    "documented_monthly_income": 9433.66,
+    "monthly_debt_payments": 1274.29,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-092",
+    "name": "Kenji Kim",
+    "stated_monthly_income": 6849.51,
+    "documented_monthly_income": 7094.54,
+    "monthly_debt_payments": 1857.2,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-093",
+    "name": "Nina Verma",
+    "stated_monthly_income": 12669.58,
+    "documented_monthly_income": 12669.58,
+    "monthly_debt_payments": 7295.23,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-094",
+    "name": "Leila Ortiz",
+    "stated_monthly_income": 10720.75,
+    "documented_monthly_income": 10720.75,
+    "monthly_debt_payments": 5628.75,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-095",
+    "name": "Samuel Haddad",
+    "stated_monthly_income": 5044.48,
+    "documented_monthly_income": 5044.48,
+    "monthly_debt_payments": 3154.04,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-096",
+    "name": "Tomas Nair",
+    "stated_monthly_income": 11372.29,
+    "documented_monthly_income": 11267.65,
+    "monthly_debt_payments": 619.93,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-097",
+    "name": "Omar Rahimi",
+    "stated_monthly_income": 8729.69,
+    "documented_monthly_income": 8729.69,
+    "monthly_debt_payments": 1902.44,
+    "uploaded_documents": [
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-098",
+    "name": "Ivan Okafor",
+    "stated_monthly_income": 9390.81,
+    "documented_monthly_income": 9398.55,
+    "monthly_debt_payments": 3326.38,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-099",
+    "name": "Priya Rahimi",
+    "stated_monthly_income": 14178.1,
+    "documented_monthly_income": 14178.1,
+    "monthly_debt_payments": 7984.19,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-100",
+    "name": "Omar Costa",
+    "stated_monthly_income": 9232.26,
+    "documented_monthly_income": 9272.36,
+    "monthly_debt_payments": 2143.11,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "bank_statement",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-101",
+    "name": "Hana Nair",
+    "stated_monthly_income": 7287.14,
+    "documented_monthly_income": 4951.93,
+    "monthly_debt_payments": 1352.17,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-102",
+    "name": "Nina Rahimi",
+    "stated_monthly_income": 8691.61,
+    "documented_monthly_income": 8769.99,
+    "monthly_debt_payments": 1875.27,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-103",
+    "name": "Amara Reyes",
+    "stated_monthly_income": 2691.84,
+    "documented_monthly_income": 2818.34,
+    "monthly_debt_payments": 908.25,
+    "uploaded_documents": [
+      "photo_id",
+      "w2",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-104",
+    "name": "Samuel Chen",
+    "stated_monthly_income": 11158.81,
+    "documented_monthly_income": 11158.81,
+    "monthly_debt_payments": 3694.49,
+    "uploaded_documents": []
+  },
+  {
+    "borrower_id": "B-105",
+    "name": "Tomas Rahimi",
+    "stated_monthly_income": 5434.63,
+    "documented_monthly_income": 5434.63,
+    "monthly_debt_payments": 787.13,
+    "uploaded_documents": [
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-106",
+    "name": "Diego Petrov",
+    "stated_monthly_income": 4579.56,
+    "documented_monthly_income": 4499.13,
+    "monthly_debt_payments": 272.72,
+    "uploaded_documents": [
+      "photo_id",
+      "w2",
+      "bank_statement",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-107",
+    "name": "Samuel Kim",
+    "stated_monthly_income": 4319.62,
+    "documented_monthly_income": 4319.62,
+    "monthly_debt_payments": 3313.18,
+    "uploaded_documents": [
+      "photo_id",
+      "w2",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-108",
+    "name": "Leila Rossi",
+    "stated_monthly_income": 10246.38,
+    "documented_monthly_income": 9880.7,
+    "monthly_debt_payments": 3598.87,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "w2",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-109",
+    "name": "Mei Rahimi",
+    "stated_monthly_income": 0.0,
+    "documented_monthly_income": 10835.51,
+    "monthly_debt_payments": 2205.39,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-110",
+    "name": "Marcus Novak",
+    "stated_monthly_income": 14315.45,
+    "documented_monthly_income": 12165.89,
+    "monthly_debt_payments": 11950.7,
+    "uploaded_documents": [
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-111",
+    "name": "Sofia Verma",
+    "stated_monthly_income": 5465.07,
+    "documented_monthly_income": 5465.07,
+    "monthly_debt_payments": 4629.33,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-112",
+    "name": "Samuel Garcia",
+    "stated_monthly_income": 9574.11,
+    "documented_monthly_income": 9574.11,
+    "monthly_debt_payments": 2831.45,
+    "uploaded_documents": [
+      "w2",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-113",
+    "name": "Daniel Tanaka",
+    "stated_monthly_income": 5237.56,
+    "documented_monthly_income": 5371.42,
+    "monthly_debt_payments": 695.06,
+    "uploaded_documents": [
+      "photo_id",
+      "pay_stub",
+      "w2",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-114",
+    "name": "Lucas Khan",
+    "stated_monthly_income": 12357.63,
+    "documented_monthly_income": 11902.14,
+    "monthly_debt_payments": 2105.79,
+    "uploaded_documents": [
+      "pay_stub",
+      "photo_id",
+      "bank_statement",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-115",
+    "name": "Marcus Tanaka",
+    "stated_monthly_income": 4152.0,
+    "documented_monthly_income": 4152.0,
+    "monthly_debt_payments": 2750.04,
+    "uploaded_documents": [
+      "photo_id",
+      "bank_statement",
+      "pay_stub",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-116",
+    "name": "Raj Garcia",
+    "stated_monthly_income": 11831.99,
+    "documented_monthly_income": 12379.68,
+    "monthly_debt_payments": 1041.29,
+    "uploaded_documents": [
+      "w2",
+      "photo_id",
+      "pay_stub",
+      "bank_statement"
+    ]
+  },
+  {
+    "borrower_id": "B-117",
+    "name": "Elena Kim",
+    "stated_monthly_income": 3628.79,
+    "documented_monthly_income": 3492.2,
+    "monthly_debt_payments": 498.13,
+    "uploaded_documents": [
+      "pay_stub",
+      "bank_statement",
+      "photo_id",
+      "w2"
+    ]
+  },
+  {
+    "borrower_id": "B-118",
+    "name": "Leila Tanaka",
+    "stated_monthly_income": 12780.22,
+    "documented_monthly_income": 10592.42,
+    "monthly_debt_payments": 6946.42,
+    "uploaded_documents": [
+      "bank_statement",
+      "photo_id",
+      "pay_stub"
+    ]
+  },
+  {
+    "borrower_id": "B-119",
+    "name": "Omar Patel",
+    "stated_monthly_income": 10615.49,
+    "documented_monthly_income": 10124.22,
+    "monthly_debt_payments": 689.63,
+    "uploaded_documents": [
+      "bank_statement",
+      "w2",
+      "pay_stub",
+      "photo_id"
+    ]
+  },
+  {
+    "borrower_id": "B-120",
+    "name": "Ivan Novak",
+    "stated_monthly_income": 4195.8,
+    "documented_monthly_income": 4297.82,
+    "monthly_debt_payments": 1138.15,
+    "uploaded_documents": [
+      "bank_statement",
+      "pay_stub",
+      "w2",
+      "photo_id"
+    ]
+  }
+]
