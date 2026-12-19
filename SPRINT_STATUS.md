@@ -18,17 +18,19 @@
   Answered correctly: divide-by-zero crashes, and negative income is invalid data.
 - Mistake found and fixed: `=` (assign) vs `==` (compare) inside an `if`.
 
-## Current sprint
-**Sprint 2: Advanced Python and first Pytest tests** (branch `sprint-2/oop-json-pytest`)
+### Sprint 2: Borrower class, JSON, errors, Pytest (closed 2026-12-19)
+- `Borrower` dataclass with validation, JSON loader with clear errors, 120 synthetic borrowers, portfolio summary.
+- Code review after commit found 6 gaps (NaN, infinity, bool, wrong types, string document list, duplicate ids); fixed with tests.
 
-Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case tests.
+## Current sprint
+**Sprint 3: FastAPI, REST, HTTP, Pydantic** (branch `sprint-3/fastapi`)
+
+Built: 8 endpoints, upload with 5 safety checks, paging and filtering, in-memory store, 198 API tests.
+Verified with a real uvicorn server and curl, not just TestClient.
 
 ### To do
-- [x] Pytest suite for the rules: 462 cases in `tests/test_rules.py` (edge cases, boundaries, sweeps).
-- [x] `Borrower` class, JSON loader, error handling, 120 synthetic borrowers (`app/generate_data.py`).
-- [x] User wrote the negative-debt check (missed `self.` first time, fixed).
-- [x] `review_flags`, `summarize` in `app/portfolio.py` (written by Claude at user's request, explained line by line).
-- [ ] One short check question.
+- [ ] One short comprehension question.
+- [ ] Push to GitHub (needs the user to create an empty repository).
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
@@ -40,11 +42,11 @@ Goal: Borrower/Document classes, exceptions, JSON loading, and 100+ edge-case te
 
 ## Tests executed
 Sprint 0: environment checks only.
-Sprint 2: `python -m pytest -q` -> 490 passed -> now 625 passed with portfolio tests.
+Sprint 3: `python -m pytest -q` -> 838 passed; real server checked with curl..
 
 ## Known issues
 - Docker and PostgreSQL not installed (not needed until Sprint 4).
 - No GitHub remote yet (project is local only).
 
 ## Next steps
-Sprint 2 (classes, exceptions, JSON, Pytest).
+Sprint 4 (SQL, PostgreSQL, SQLAlchemy, Alembic): replace the in-memory store.

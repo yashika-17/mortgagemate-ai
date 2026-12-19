@@ -3,8 +3,13 @@
 # with a pinned version, so every machine installs the same thing.
 #
 # Sprint 2 added: pytest (below).
-# Sprint 3 will add: fastapi, uvicorn, pydantic
+# Sprint 3 added: fastapi, uvicorn, python-multipart (file uploads), httpx (test client).
+#   pydantic comes with fastapi.
 # Sprint 4 will add: sqlalchemy, alembic, psycopg
 # Sprint 10: dev tooling like pytest may move to a separate file.
 
 pytest==9.2.0
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
+httpx==0.29.0

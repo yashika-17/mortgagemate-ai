@@ -1,0 +1,158 @@
+"""The web API (FastAPI). Start it with:
+
+    python -m uvicorn app.main:app --reload
+
+then open http://127.0.0.1:8000/docs for an interactive page where you can try
+every endpoint with buttons. (uvicorn is the program that actually listens for
+web requests; FastAPI is the code that decides what to answer.)
+
+HTTP in one minute: a client sends a REQUEST (a method like GET/POST, a path like
+/borrowers/B-001, optional data) and the server sends back a RESPONSE (a status
+code like 200 = ok, 404 = not found, 422 = bad data, plus data).
+"""
+
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+
+from app.loader import load_borrowers
+from app.models import Borrower, InvalidBorrowerError
+from app.portfolio import review_flags, summarize
+from app.rules import calculate_dti, find_missing_documents
+from app.sample_data import REQUIRED_DOCUMENTS
+from app.schemas import (
+    BorrowerIn,
+    BorrowerOut,
+    BorrowerPage,
+    DocType,
+    DocumentOut,
+    ReviewOut,
+    SummaryOut,
+)
+from app.store import BorrowerNotFoundError, BorrowerStore, DuplicateBorrowerError
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+
+# The first bytes of a real file reveal its true type ("magic bytes"). A client can
+# LIE in the content-type header, so we check the actual content too.
+FILE_SIGNATURES = {
+    "application/pdf": b"%PDF-",
+    "image/png": b"\x89PNG\r\n\x1a\n",
+    "image/jpeg": b"\xff\xd8\xff",
+}
+
+
+def create_app(seed: bool = False) -> FastAPI:
+    """Build the app. `seed=True` pre-loads the 120 fake borrowers (handy for demos).
+
+    Tests call create_app() to get a fresh empty app each time, so they never
+    affect each other.
+    """
+    store = BorrowerStore()
+    if seed:
+        for borrower in load_borrowers():
+            store.add(borrower)
+
+    app = FastAPI(
+        title="MortgageMate AI",
+        version="0.3.0",
+        description="Synthetic data only. Flags files for human review; never decides a loan.",
+    )
+
+    def find_borrower(borrower_id: str) -> Borrower:
+        """Look up a borrower or answer 404 (not found)."""
+        try:
+            return store.get(borrower_id)
+        except BorrowerNotFoundError:
+            raise HTTPException(status_code=404, detail=f"borrower {borrower_id} not found") from None
+
+    # ---- health ----------------------------------------------------------
+    @app.get("/health")
+    def health() -> dict:
+        return {"status": "ok"}
+
+    # ---- borrowers -------------------------------------------------------
+    @app.post("/borrowers", response_model=BorrowerOut, status_code=201)
+    def create_borrower(payload: BorrowerIn) -> Borrower:
+        # By here Pydantic has already validated `payload`. Borrower() adds our own checks.
+        try:
+            borrower = Borrower(**payload.model_dump())
+        except InvalidBorrowerError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        try:
+            return store.add(borrower)
+        except DuplicateBorrowerError:
+            raise HTTPException(status_code=409, detail=f"borrower {borrower.borrower_id} already exists") from None
+
+    @app.get("/borrowers", response_model=BorrowerPage)
+    def list_borrowers(
+        limit: int = Query(50, ge=1, le=200),
+        offset: int = Query(0, ge=0),
+        needs_review: bool | None = Query(None, description="true = only files with flags, false = only clean files"),
+    ) -> dict:
+        borrowers = store.all()
+        if needs_review is not None:
+            borrowers = [b for b in borrowers if bool(review_flags(b)) is needs_review]
+        return {
+            "total": len(borrowers),
+            "limit": limit,
+            "offset": offset,
+            "items": borrowers[offset : offset + limit],  # slicing = "from offset, take limit items"
+        }
+
+    @app.get("/borrowers/{borrower_id}", response_model=BorrowerOut)
+    def get_borrower(borrower_id: str) -> Borrower:
+        return find_borrower(borrower_id)
+
+    # ---- documents -------------------------------------------------------
+    @app.post("/borrowers/{borrower_id}/documents", response_model=DocumentOut, status_code=201)
+    async def upload_document(
+        borrower_id: str,
+        doc_type: DocType = Form(...),
+        file: UploadFile = File(...),
+    ):
+        find_borrower(borrower_id)  # 404 first if the borrower does not exist
+
+        if file.content_type not in FILE_SIGNATURES:
+            raise HTTPException(status_code=415, detail="only PDF, PNG or JPEG files are accepted")
+
+        # Read at most MAX+1 bytes: if we got more than MAX, the file is too big,
+        # and we never load a huge file fully into memory.
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="file is larger than 5 MB")
+        if not content:
+            raise HTTPException(status_code=400, detail="file is empty")
+        if not content.startswith(FILE_SIGNATURES[file.content_type]):
+            raise HTTPException(status_code=415, detail="file content does not match its declared type")
+
+        # Keep only the last part of the filename: "../../evil.pdf" becomes "evil.pdf".
+        safe_name = (file.filename or "upload").replace("\\", "/").split("/")[-1][:200] or "upload"
+        document = store.add_document(borrower_id, doc_type, safe_name, file.content_type, content)
+        return document
+
+    @app.get("/borrowers/{borrower_id}/documents", response_model=list[DocumentOut])
+    def list_documents(borrower_id: str):
+        find_borrower(borrower_id)
+        return store.documents_for(borrower_id)
+
+    # ---- review (our rules from rules.py / portfolio.py) --------------------
+    @app.get("/borrowers/{borrower_id}/review", response_model=ReviewOut)
+    def review_borrower(borrower_id: str) -> dict:
+        borrower = find_borrower(borrower_id)
+        flags = review_flags(borrower)
+        return {
+            "borrower_id": borrower.borrower_id,
+            "dti": calculate_dti(borrower.monthly_debt_payments, borrower.documented_monthly_income),
+            "missing_documents": find_missing_documents(borrower.uploaded_documents, REQUIRED_DOCUMENTS),
+            "flags": flags,
+            "needs_human_review": bool(flags),
+        }
+
+    @app.get("/summary", response_model=SummaryOut)
+    def get_summary() -> dict:
+        return summarize(store.all())
+
+    return app
+
+
+# The app uvicorn starts. seed=True so the demo has the 120 borrowers ready.
+app = create_app(seed=True)

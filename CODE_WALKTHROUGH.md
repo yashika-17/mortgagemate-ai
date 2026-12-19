@@ -90,6 +90,57 @@ Takes the borrowers from `sample_data.py` and prints one block per person. (Late
 - `tmp_path` gives a throwaway folder so tests can create files without touching real data.
 - `pytest.ini` just tells Pytest where the tests are and where to find `app`.
 
+
+## Sprint 3: the web API (so other programs can talk to MortgageMate)
+
+Until now you ran Python files by hand. An **API** lets any program (a website, a phone app,
+later an AI agent) use MortgageMate over the network by sending **HTTP requests**.
+
+**HTTP in 30 seconds.** A client sends a *request*: a **method** (GET = read, POST = create), a **path**
+(`/borrowers/B-002`) and sometimes data. The server sends back a *response*: a **status code** and data.
+Codes to know: `200` ok, `201` created, `400` bad request, `404` not found, `409` conflict (already exists),
+`413` too big, `415` wrong file type, `422` your data is invalid.
+
+```
+client --request--> [FastAPI: main.py] --> checks data (schemas.py) --> uses store.py + rules --> response
+```
+
+| File | Plain meaning |
+|------|---------------|
+| `app/main.py` | The **endpoints**: each `@app.get(...)` / `@app.post(...)` function answers one kind of request. |
+| `app/schemas.py` | **Pydantic** models: the exact shape of data in and out. Wrong shape -> automatic 422, before our code runs. |
+| `app/store.py` | A dictionary pretending to be a database ("in memory": gone when the server stops). Sprint 4 replaces it with PostgreSQL. |
+| `tests/test_api.py` | Sends fake requests with `TestClient` and checks the responses. |
+
+**Endpoints**
+
+| Request | What it does |
+|---------|--------------|
+| `GET /health` | "Are you alive?" -> `{"status":"ok"}` |
+| `POST /borrowers` | Create a borrower (201, 409 if the id exists, 422 if invalid). |
+| `GET /borrowers?limit=&offset=&needs_review=` | List with **paging** (pages of N) and an optional filter. |
+| `GET /borrowers/{id}` | One borrower, or 404. |
+| `POST /borrowers/{id}/documents` | Upload a PDF/PNG/JPEG + its type. |
+| `GET /borrowers/{id}/documents` | List that borrower's files. |
+| `GET /borrowers/{id}/review` | Run our rules: DTI, missing documents, flags. |
+| `GET /summary` | Counts across everyone. |
+
+**Why the upload has so many checks** (this is real security, good to mention in interviews):
+1. Only PDF/PNG/JPEG content types (415 otherwise).
+2. The first bytes of the file must really look like that type ("magic bytes"): a program renamed `.pdf` is refused, because a client can lie in the header.
+3. Max 5 MB, read in a way that never loads a huge file fully (413).
+4. Empty files refused (400).
+5. The filename is cleaned: `../../etc/passwd` becomes `passwd`, so a name can never point outside a folder.
+
+**`create_app()`** builds a brand-new app each time. Tests use an empty one so they never affect each other;
+the real server uses `seed=True` so the 120 fake borrowers are there for demos.
+
+**Try it yourself:**
+```
+python -m uvicorn app.main:app --reload
+```
+then open <http://127.0.0.1:8000/docs>: an interactive page with a button for every endpoint.
+
 ## How to run things
 ```
 python -m pytest -q            # run all tests
