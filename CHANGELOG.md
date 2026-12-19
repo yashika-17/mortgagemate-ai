@@ -2,6 +2,17 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 5
+### Added
+- Document pipeline: `app/extraction.py` (PDF text layer, OCR fallback per page, limits on pages/size/time),
+  `app/classifier.py` (rule-based type guess with a confidence score), `app/documents.py` (review reasons).
+- Uploads are analysed and the result stored (migration 0002, `DocumentRow` and both stores).
+  Mismatched, unreadable, encrypted, blank or un-OCR-able files are stored but flagged `needs_review`.
+- `GET /borrowers/{id}/documents/{doc_id}/text`; `/review` lists `documents_needing_review`.
+- Synthetic sample documents (`app/sample_documents.py`, `data/samples/`).
+- Tesseract installed in CI; `pymupdf`, `pillow`, `pytesseract` added to requirements.
+- Tests: `tests/test_documents.py` (classifier, both extraction paths, hostile files, API, real OCR).
+
 ## Sprint 4
 ### Added
 - SQLAlchemy ORM (`app/orm.py`), database connection (`app/db.py`), `SqlBorrowerStore` (`app/sql_store.py`).

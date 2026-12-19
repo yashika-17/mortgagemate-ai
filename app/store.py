@@ -12,8 +12,9 @@ tests/test_store_contract.py runs the same tests against both, to prove they beh
 import copy
 import threading
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from app.documents import DocumentAnalysis
 from app.models import Borrower
 
 
@@ -35,7 +36,16 @@ class StoredDocument:
     filename: str
     content_type: str  # "application/pdf", "image/png", ...
     size_bytes: int
-    content: bytes     # kept so Sprint 5 (OCR) can read the file later
+    content: bytes     # the raw file, kept so it can be re-read later (e.g. by a better OCR)
+
+    # What the document pipeline found (Sprint 5). The defaults mean "not analysed yet".
+    extracted_text: str = ""
+    extraction_method: str = "none"   # "text_layer", "ocr", "mixed" or "none"
+    page_count: int = 0
+    predicted_type: str = "unknown"   # what the classifier thinks it is
+    confidence: float = 0.0
+    needs_review: bool = False        # true = a human should look at this file
+    review_reasons: list[str] = field(default_factory=list)
 
 
 class InMemoryBorrowerStore:
@@ -77,8 +87,15 @@ class InMemoryBorrowerStore:
             return [copy.deepcopy(b) for b in self._borrowers.values()]
 
     def add_document(
-        self, borrower_id: str, doc_type: str, filename: str, content_type: str, content: bytes
+        self,
+        borrower_id: str,
+        doc_type: str,
+        filename: str,
+        content_type: str,
+        content: bytes,
+        analysis: DocumentAnalysis | None = None,
     ) -> StoredDocument:
+        analysis = analysis or DocumentAnalysis()
         with self._lock:
             borrower = self._borrowers.get(borrower_id)
             if borrower is None:
@@ -91,6 +108,13 @@ class InMemoryBorrowerStore:
                 content_type=content_type,
                 size_bytes=len(content),
                 content=content,
+                extracted_text=analysis.extracted_text,
+                extraction_method=analysis.extraction_method,
+                page_count=analysis.page_count,
+                predicted_type=analysis.predicted_type,
+                confidence=analysis.confidence,
+                needs_review=analysis.needs_review,
+                review_reasons=list(analysis.review_reasons),
             )
             self._documents[borrower_id].append(document)
             # The rules look at borrower.uploaded_documents, so keep that list in sync.

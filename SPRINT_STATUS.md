@@ -33,9 +33,19 @@
   and a crash on import when `DATABASE_URL` pointed at a database with no tables (found by CI; the app is now built lazily).
 
 ## Current sprint
-**Sprint 5: PDFs, OCR, document classification** (not started)
+**Sprint 5: PDFs, OCR, document classification** (built and tested; waiting for your check questions before closing)
+
+### Built so far
+- `app/extraction.py`: reads the PDF text layer; pages with almost no text are drawn as a picture and sent to OCR (Tesseract). Limits on page count, picture size, text length and OCR time; a broken, encrypted or hostile file becomes a warning, never a crash.
+- `app/classifier.py`: rule-based (weighted phrases) pay stub / bank statement / W-2 / photo ID / unknown, with a confidence score and the phrases that matched. Refuses to guess on thin evidence or a tie.
+- `app/documents.py`: combines both and adds review reasons (type mismatch, unknown, weak evidence, unreadable, no OCR).
+- Results are stored per document (Alembic migration 0002); new text endpoint; `/review` lists documents needing review.
+- Fake sample documents in `data/samples/`; Tesseract 5.4 installed locally and in CI.
+- Verified: 1,185 tests pass locally with real OCR; migration up/down/check on SQLite; real server upload of a scanned PDF and a mismatched PDF, and the results survive a restart.
 
 ### To do
+- [ ] Push the branch and check GitHub Actions (PostgreSQL + Tesseract on Linux).
+- [ ] Sprint 5 check questions (to be asked).
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first).
 
 ## Concepts learned (verified)
@@ -49,6 +59,7 @@
 ## Tests executed
 Sprint 0: environment checks only.
 Sprint 3: 838 passed; real server checked with curl.
+Sprint 5: 1,185 passed locally incl. real OCR (data/samples).
 Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real server; PostgreSQL run in CI.
 
 ## Known issues
@@ -56,4 +67,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 5 (PDFs, OCR, document classification).
+Finish Sprint 5 (push, CI, check questions), then Sprint 6 (LLM structured extraction).

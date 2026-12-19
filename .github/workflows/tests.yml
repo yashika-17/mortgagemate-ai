@@ -42,6 +42,12 @@ jobs:
           cache: pip                       # remember downloaded packages to go faster next time
       - run: pip install -r requirements.txt
 
+      # The OCR program itself (a normal Linux package, not a Python one). The OCR tests
+      # are skipped when it is missing, so the next step makes CI fail loudly if the
+      # install ever breaks, instead of silently skipping them.
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: tesseract --version
+
       # Prove the migrations work on PostgreSQL: build the tables, check the migration
       # matches app/orm.py exactly, undo it, and build it again.
       - run: alembic upgrade head

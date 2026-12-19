@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.sample_documents import make_pdf
 from app.sample_data import REQUIRED_DOCUMENTS
 from app.schemas import DocType
 from typing import get_args
@@ -32,7 +33,7 @@ GOOD = {
 
 @pytest.fixture
 def client(new_store):
-    return TestClient(create_app(store=new_store()))
+    return TestClient(create_app(store=new_store(), ocr=lambda png: ""))  # no real OCR in these tests
 
 
 @pytest.fixture
@@ -282,7 +283,7 @@ def test_list_documents_unknown_borrower_is_404(client):
 def test_review_clean_borrower(client):
     create(client)
     for doc_type in REQUIRED_DOCUMENTS:
-        upload(client, doc_type=doc_type)
+        upload(client, doc_type=doc_type, content=make_pdf(doc_type))  # real, readable documents
     body = client.get("/borrowers/T-1/review").json()
     assert body["flags"] == []
     assert body["needs_human_review"] is False

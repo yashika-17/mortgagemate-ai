@@ -10,7 +10,7 @@ Two tables:
     one borrower has many uploaded files; each file belongs to exactly one borrower.
 """
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, LargeBinary, Text
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, LargeBinary, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -61,5 +61,14 @@ class DocumentRow(Base):
     content_type: Mapped[str] = mapped_column(Text, nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)  # the raw file
+
+    # What the document pipeline (app/documents.py) found in the file (added in Sprint 5).
+    extracted_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    extraction_method: Mapped[str] = mapped_column(Text, nullable=False, default="none")
+    page_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    predicted_type: Mapped[str] = mapped_column(Text, nullable=False, default="unknown")
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    review_reasons: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
 
     borrower: Mapped[BorrowerRow] = relationship(back_populates="documents")

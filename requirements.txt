@@ -7,6 +7,9 @@
 #   pydantic comes with fastapi.
 # Sprint 4 added: sqlalchemy, alembic, psycopg (the PostgreSQL driver; the [binary] extra
 #   bundles what it needs so nothing else has to be installed).
+# Sprint 5 added: pymupdf (reads PDFs; version 1.x on purpose, 2.x drags in machine-learning
+#   packages we do not use), pillow (opens images for OCR), pytesseract (calls the Tesseract
+#   OCR PROGRAM, which is installed separately: see README).
 # Sprint 10: dev tooling like pytest may move to a separate file.
 
 pytest==9.2.0
@@ -17,3 +20,6 @@ httpx==0.29.0
 sqlalchemy==2.1.10
 alembic==1.20.1
 psycopg[binary]==3.3.10
+pymupdf==1.28.2
+pillow==13.0.0
+pytesseract==0.3.13

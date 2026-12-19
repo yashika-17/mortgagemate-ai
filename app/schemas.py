@@ -55,6 +55,20 @@ class DocumentOut(BaseModel):
     filename: str
     content_type: str
     size_bytes: int
+    # What the document pipeline found (Sprint 5). The extracted text itself is NOT returned
+    # here: it can contain private details, so it has its own endpoint.
+    extraction_method: str  # "text_layer", "ocr", "mixed" or "none"
+    page_count: int
+    predicted_type: str     # the classifier's guess, or "unknown"
+    confidence: float       # a heuristic 0..1 score, not a probability
+    needs_review: bool
+    review_reasons: list[str]
+
+
+class DocumentTextOut(BaseModel):
+    document_id: str
+    extraction_method: str
+    text: str
 
 
 class ReviewOut(BaseModel):
@@ -64,6 +78,7 @@ class ReviewOut(BaseModel):
     dti: float | None  # None when it cannot be calculated
     missing_documents: list[str]
     flags: list[str]
+    documents_needing_review: list[str] = []  # ids of uploaded files a human should look at
     needs_human_review: bool
     note: str = "Flags only. A human makes every lending decision."
 

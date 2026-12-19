@@ -15,6 +15,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
+from app.documents import DocumentAnalysis
 from app.models import Borrower
 from app.orm import BorrowerRow, DocumentRow
 from app.store import BorrowerNotFoundError, DuplicateBorrowerError, StoredDocument
@@ -52,6 +53,13 @@ def _to_document(row: DocumentRow, borrower_id: str) -> StoredDocument:
         content_type=row.content_type,
         size_bytes=row.size_bytes,
         content=row.content,
+        extracted_text=row.extracted_text,
+        extraction_method=row.extraction_method,
+        page_count=row.page_count,
+        predicted_type=row.predicted_type,
+        confidence=row.confidence,
+        needs_review=row.needs_review,
+        review_reasons=list(row.review_reasons),
     )
 
 
@@ -99,8 +107,15 @@ class SqlBorrowerStore:
             return [_to_borrower(row) for row in rows]
 
     def add_document(
-        self, borrower_id: str, doc_type: str, filename: str, content_type: str, content: bytes
+        self,
+        borrower_id: str,
+        doc_type: str,
+        filename: str,
+        content_type: str,
+        content: bytes,
+        analysis: DocumentAnalysis | None = None,
     ) -> StoredDocument:
+        analysis = analysis or DocumentAnalysis()
         with self._document_lock, self._sessions.begin() as session:
             row = self._row(session, borrower_id, lock=True)
             document = DocumentRow(
@@ -111,6 +126,13 @@ class SqlBorrowerStore:
                 content_type=content_type,
                 size_bytes=len(content),
                 content=content,
+                extracted_text=analysis.extracted_text,
+                extraction_method=analysis.extraction_method,
+                page_count=analysis.page_count,
+                predicted_type=analysis.predicted_type,
+                confidence=analysis.confidence,
+                needs_review=analysis.needs_review,
+                review_reasons=list(analysis.review_reasons),
             )
             session.add(document)
             if doc_type not in row.uploaded_documents:

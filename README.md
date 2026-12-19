@@ -23,12 +23,14 @@ Built in 12 sprints. Sprints 0-3 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 | 2 | `Borrower` model with validation, JSON loader, 120 synthetic borrowers, 640 tests | done |
 | 3 | FastAPI: borrower and document-upload API, paging, rule-based review, 198 API tests | done |
 | 4 | SQLAlchemy + Alembic migrations; the same API now runs on a real database (SQLite locally, PostgreSQL in CI); concurrency tests | done |
-| 5-11 | OCR and classification, LLM extraction, RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
+| 5 | Document pipeline: read PDFs (text layer, then OCR for scans), rule-based classifier, mismatch and unreadable files flagged for a human | in progress |
+| 6-11 | LLM extraction, RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
 
 ## What works today
 
 - Rules in plain Python (`app/rules.py`) that flag a loan file for human review. They never decide anything.
 - A web API (`app/main.py`) to create borrowers, upload PDF/PNG/JPEG documents (type, size and file-signature checks), and get a review of each file.
+- Uploaded documents are read (PDF text, or OCR for scans and photos), classified as pay stub / bank statement / W-2 / photo ID with plain rules, and flagged for a human when the type does not match, the text is unreadable, or OCR is missing.
 - Data can be stored in a database (SQLite or PostgreSQL) with versioned migrations, so it survives restarts.
 - Over 1,100 automated tests, run on every push by GitHub Actions, including against a real PostgreSQL server.
 
@@ -46,6 +48,12 @@ alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 
+Make the fake sample documents (PDF, scanned PDF, PNG; written to `data/samples/`):
+
+```powershell
+python -m app.sample_documents
+```
+
 Run the tests: `python -m pytest -q`
 
 ## Planned stack
@@ -56,7 +64,9 @@ React, Pytest, Docker. Each tool is added only in the sprint that needs it.
 
 ## Getting started (Windows / PowerShell)
 
-Requires Python 3.12 and Git.
+Requires Python 3.12 and Git. Scanned documents also need the Tesseract OCR program
+(without it everything still works; scans are just flagged for human review):
+`winget install -e --id UB-Mannheim.TesseractOCR` on Windows, `sudo apt install tesseract-ocr` on Linux.
 
 ```powershell
 python -m venv .venv

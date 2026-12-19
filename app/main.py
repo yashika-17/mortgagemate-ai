@@ -16,8 +16,11 @@ code like 200 = ok, 404 = not found, 422 = bad data, plus data).
 
 import os
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 
+from app.documents import analyze_document
+from app.extraction import tesseract_ocr
 from app.loader import load_borrowers
 from app.models import Borrower, InvalidBorrowerError
 from app.portfolio import review_flags, summarize
@@ -29,6 +32,7 @@ from app.schemas import (
     BorrowerPage,
     DocType,
     DocumentOut,
+    DocumentTextOut,
     ReviewOut,
     SummaryOut,
 )
@@ -45,12 +49,15 @@ FILE_SIGNATURES = {
 }
 
 
-def create_app(seed: bool = False, store=None) -> FastAPI:
+def create_app(seed: bool = False, store=None, ocr=tesseract_ocr) -> FastAPI:
     """Build the app.
 
     `store` is where data lives: an InMemoryBorrowerStore (the default) or a
     SqlBorrowerStore. `seed=True` pre-loads the 120 fake borrowers, but only if the
     store is still empty, so restarting against a real database never duplicates them.
+
+    `ocr` reads the text out of scanned pages. Tests pass a fake one so they do not need
+    the real OCR program installed.
 
     Tests call create_app() to get a fresh empty app each time, so they never
     affect each other.
@@ -62,7 +69,7 @@ def create_app(seed: bool = False, store=None) -> FastAPI:
 
     app = FastAPI(
         title="MortgageMate AI",
-        version="0.3.0",
+        version="0.5.0",
         description="Synthetic data only. Flags files for human review; never decides a loan.",
     )
 
@@ -135,25 +142,42 @@ def create_app(seed: bool = False, store=None) -> FastAPI:
 
         # Keep only the last part of the filename: "../../evil.pdf" becomes "evil.pdf".
         safe_name = (file.filename or "upload").replace("\\", "/").split("/")[-1][:200] or "upload"
-        document = store.add_document(borrower_id, doc_type, safe_name, file.content_type, content)
-        return document
+
+        # Read the file and decide whether a human should look at it. This is CPU work (and
+        # OCR can take seconds), so run it in a worker thread instead of freezing the server.
+        analysis = await run_in_threadpool(analyze_document, content, file.content_type, doc_type, ocr)
+        return store.add_document(borrower_id, doc_type, safe_name, file.content_type, content, analysis)
 
     @app.get("/borrowers/{borrower_id}/documents", response_model=list[DocumentOut])
     def list_documents(borrower_id: str):
         find_borrower(borrower_id)
         return store.documents_for(borrower_id)
 
+    @app.get("/borrowers/{borrower_id}/documents/{document_id}/text", response_model=DocumentTextOut)
+    def document_text(borrower_id: str, document_id: str):
+        find_borrower(borrower_id)
+        for document in store.documents_for(borrower_id):
+            if document.document_id == document_id:
+                return {
+                    "document_id": document.document_id,
+                    "extraction_method": document.extraction_method,
+                    "text": document.extracted_text,
+                }
+        raise HTTPException(status_code=404, detail=f"document {document_id} not found")
+
     # ---- review (our rules from rules.py / portfolio.py) --------------------
     @app.get("/borrowers/{borrower_id}/review", response_model=ReviewOut)
     def review_borrower(borrower_id: str) -> dict:
         borrower = find_borrower(borrower_id)
         flags = review_flags(borrower)
+        flagged_documents = [d.document_id for d in store.documents_for(borrower_id) if d.needs_review]
         return {
             "borrower_id": borrower.borrower_id,
             "dti": calculate_dti(borrower.monthly_debt_payments, borrower.documented_monthly_income),
             "missing_documents": find_missing_documents(borrower.uploaded_documents, REQUIRED_DOCUMENTS),
             "flags": flags,
-            "needs_human_review": bool(flags),
+            "documents_needing_review": flagged_documents,
+            "needs_human_review": bool(flags) or bool(flagged_documents),
         }
 
     @app.get("/summary", response_model=SummaryOut)
