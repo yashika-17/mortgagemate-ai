@@ -32,21 +32,19 @@
 - Bugs found by tests and fixed: in-memory duplicate-id race, SQLite lost-update on concurrent uploads,
   and a crash on import when `DATABASE_URL` pointed at a database with no tables (found by CI; the app is now built lazily).
 
-## Current sprint
-**Sprint 5: PDFs, OCR, document classification** (built and tested; waiting for your check questions before closing)
-
-### Built so far
+### Sprint 5: PDFs, OCR, document classification (closed 2026-12-19)
 - `app/extraction.py`: reads the PDF text layer; pages with almost no text are drawn as a picture and sent to OCR (Tesseract). Limits on page count, picture size, text length and OCR time; a broken, encrypted or hostile file becomes a warning, never a crash.
 - `app/classifier.py`: rule-based (weighted phrases) pay stub / bank statement / W-2 / photo ID / unknown, with a confidence score and the phrases that matched. Refuses to guess on thin evidence or a tie.
 - `app/documents.py`: combines both and adds review reasons (type mismatch, unknown, weak evidence, unreadable, no OCR).
 - Results are stored per document (Alembic migration 0002); new text endpoint; `/review` lists documents needing review.
 - Fake sample documents in `data/samples/`; Tesseract 5.4 installed locally and in CI.
-- Verified: 1,185 tests pass locally with real OCR; migration up/down/check on SQLite; real server upload of a scanned PDF and a mismatched PDF, and the results survive a restart.
+- Verified: 1,185 tests pass locally with real OCR, and GitHub Actions run #10 passed (PostgreSQL + Tesseract on Linux); migration up/down/check on SQLite; real server upload of a scanned PDF and a mismatched PDF, and the results survive a restart.
+
+## Current sprint
+**Sprint 6: LLM engineering: structured extraction** (not started)
 
 ### To do
-- [ ] Push the branch and check GitHub Actions (PostgreSQL + Tesseract on Linux).
-- [ ] Sprint 5 check questions (to be asked).
-- [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first).
+- [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload).
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
@@ -67,4 +65,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Finish Sprint 5 (push, CI, check questions), then Sprint 6 (LLM structured extraction).
+Sprint 6 (LLM structured extraction with schema validation, confidence and review flags).

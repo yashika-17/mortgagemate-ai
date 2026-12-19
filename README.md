@@ -14,7 +14,7 @@ human-in-the-loop workflow agent.
 
 ## Status
 
-Built in 12 sprints. Sprints 0-3 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
+Built in 12 sprints. Sprints 0-5 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 | Sprint | What it added | State |
 |--------|---------------|-------|
