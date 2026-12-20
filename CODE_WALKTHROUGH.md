@@ -16,6 +16,7 @@ Every code block marked "From `file`" is copied from the real file.
 4. [Foundations from zero](#4-foundations-from-zero) (Python, JSON, databases, tests, web APIs, Git)
 5. [The code, file by file](#5-the-code-file-by-file)
    - [5b. Sprint 6.5: robustness to real-world documents](#5b-sprint-65-robustness-to-real-world-documents)
+   - [5c. Sprint 7: policy questions (RAG)](#5c-sprint-7-policy-questions-rag)
 6. [The tests, explained](#6-the-tests-explained)
 7. [The supporting files](#7-the-supporting-files)
 8. [How the rest of the project plugs in](#8-how-the-rest-of-the-project-plugs-in)
@@ -928,7 +929,7 @@ Every document now ends in exactly one of three states (`app/documents.py`):
 | `UNREADABLE` | Nothing trustworthy could be read | no text is kept, so nothing downstream can act on garbage |
 
 ### 1. Privacy first: `app/redaction.py` (before anything else)
-Before any text can go to the Claude API, a list of patterns (regular expressions) cuts out Social Security
+Before any text can go to an AI service, a list of patterns (regular expressions) cuts out Social Security
 numbers, account / routing / card numbers, EINs, ID numbers, phone numbers and emails, and puts a label like
 `[REDACTED:SSN]` in their place. Names, dates and money amounts stay, because the extraction needs them.
 Three layers protect this:
@@ -1002,6 +1003,59 @@ answer, moderate is never confidently wrong, severe is flagged or unreadable, tu
 broken files are never accepted, and confident-but-wrong is exactly zero. `test_image_quality.py` and
 `test_page_reader.py` use a fake OCR to create situations a real one would only give by luck (disagreeing
 readings, garbage, crashes).
+
+---
+
+## 5c. Sprint 7: policy questions (RAG)
+
+A new employee asks: "How much rental income can we count?" An AI asked directly might give a confident number from some
+other company's rules. **RAG** (Retrieval-Augmented Generation) fixes that: first *look up* our own rule, then answer
+*only from what was found*, and show where it came from. Think of an open-book exam where you must cite the page.
+
+```
+question -> redact -> search the policies -> enough overlap? -> model writes from 4 sections -> Python checks quotes -> answer
+                                               | no                 | off or failed
+                                               v                    v
+                                            "not found"          show the sections themselves
+```
+
+### 1. The book: `data/policies/`
+Nine fictional policies as plain text files. Each starts with a small header (id, version, date, status), then numbered
+sections. `DTI-2` means "policy DTI, section 2". One file is an **old** income policy marked `superseded`: it says rent
+counts at 60%, the current one says 75%. Old rules look just as convincing as new ones, so they are dropped when the index
+is built and can never be quoted. A test also compares the policies with the Python rules (43%, 10%, 5 MB).
+
+### 2. Finding the section: `app/policy_index.py`
+- `parse_policy` reads a file and cuts it at the headings. Each piece is a **chunk**. A broken file stops the program at
+  once: no answer is better than an answer from a half-read rule.
+- `words` turns text into comparable words: lower case, no filler words ("the", "is"), endings cut ("deposits" -> "deposit"),
+  and different spellings joined ("debt-to-income" -> "dti").
+- **Keyword search (BM25)** gives points for shared words. "Overdraft" is in one section, so it is worth a lot;
+  "borrower" is in most, so it is worth little.
+- **Vector search**: `LsaEmbedder` turns each section into 24 numbers. Words that often appear together get similar numbers, so
+  two texts can be close without sharing every word. We compare the *direction* of the two lists (cosine similarity).
+- `search` merges the two rankings by position: being 1st is worth more than 2nd, and being high in both lists is best.
+- `is_answerable`: a search *always* finds something, even for "who won the football game?". So we ask what share of the
+  question's important words the section contains. Below 40% we say "not found" and label the sections as possibly unrelated.
+
+### 3. Writing and checking the answer: `app/policy_qa.py`
+- A request such as "should we approve this loan?" is refused by a plain pattern, before any AI is involved.
+- The model gets the question and at most 4 sections, and must return separate statements, each with a section id and a quote.
+- `check_statement` then asks: did we supply that section? Is the quote in it, word for word? Is every number in the
+  statement also in the quote? One "no" and the statement is removed.
+- What it cannot catch: a real quote with a twisted explanation. That is why the quote is always shown to the person.
+
+### Swapping the AI service: `app/llm.py`
+The rest of the app only knows one method, `complete_json`. `AnthropicLlm` answers it with Claude and `GroqLlm` with an open
+model at Groq, so adding Groq changed nothing in the extraction or policy code. `GroqLlm` waits and retries when the free plan says
+"slow down". If the chosen service has no key, the AI stays off: we never quietly send text to a different company.
+
+### 4. The scoreboard: `app/eval_policy.py`
+68 questions with known answers, in two halves. We chose the 40% limit by looking at the **dev** half only, and then
+measured the **test** half once. It is like practising on old exam papers and then sitting the real one. On the test half the right
+section is first 75% of the time and in the first three 89%. Two honest findings: the mixed search was **no better** than plain
+keyword search on this small library, and 4 of 28 good questions were wrongly turned away (our tiny embeddings do not
+know that "Spanish" is a language). A neural embedding model could help; the same report would show whether it does.
 
 ---
 
@@ -1119,7 +1173,7 @@ Each future sprint connects to something that already exists.
 |--------|----------|-----------|
 | 5 | **PDF text + OCR + classifier**: reads a document image, produces text, decides "this is a pay stub" | The upload endpoint already accepts files and stores them (`add_document`). OCR will read `StoredDocument.content`. |
 | 6 | **AI extraction**: turns OCR text into fields like income, employer | Its output is built into a **`Borrower`**, so the same validation (5.3) checks the AI's work. AI output is never trusted without that. |
-| 7 | **RAG**: answers questions from policy documents, with citations | A new endpoint; policies are stored in the same database. |
+| 7 | **RAG**: answers questions from policy documents, with citations | Done: see part 5c. It reuses the LLM wrapper and the redaction step. |
 | 8 | **Agent (LangGraph)**: check file -> find gaps -> draft a follow-up -> **wait for human approval** | It calls `review_flags` / the review endpoint as its "tools". The human approval step enforces project rule 2. |
 | 9 | Background jobs, webhooks, retries | Run work without making the web request wait. |
 | 10 | Logging, monitoring, security, Docker | Wraps what exists. |
@@ -1138,8 +1192,10 @@ system stays trustworthy.
 | **Alembic** | Tool that applies versioned scripts to change a database's structure. |
 | **API** | A way for one program to use another. |
 | **assert** | "This must be true"; fails the test if not. |
+| **BM25** | A classic keyword search score: rare shared words count most. |
 | **branch** | A parallel line of work in Git. |
 | **CI** | A computer that runs the tests automatically on every push (GitHub Actions). |
+| **chunk** | One small piece of a long text, here one policy section. |
 | **class / object** | Blueprint / one filled-in copy of it. |
 | **commit** | One saved version in Git. |
 | **constraint** | A rule enforced by the database itself (unique, not empty, foreign key). |
@@ -1147,6 +1203,7 @@ system stays trustworthy.
 | **decorator** | The `@something` line that adds behaviour to the function below it. |
 | **DTI** | Debt-to-income ratio: monthly debts divided by monthly income. |
 | **edge case** | An unusual input where bugs hide (zero, empty, huge, exactly-at-the-limit). |
+| **embedding** | A list of numbers describing what a text is about; similar texts get similar numbers. |
 | **endpoint** | One URL + method the API answers, like `GET /summary`. |
 | **environment variable** | A setting stored outside the code, such as `DATABASE_URL`. |
 | **exception** | A "stop, something is wrong" signal; caught with `try/except`. |

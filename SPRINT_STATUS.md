@@ -59,12 +59,24 @@
 - Three existing test expectations were deliberately changed: a blank page now gets the specific reason "the page looks blank" and UNREADABLE; each page is read twice (so the page-limit test counts two reads per page); the clean ID card's low average confidence no longer trips the review line (threshold 80 -> 70, and OCR confidence is now weighted by word length).
 - Known limitations are listed in the README. Not verified: any real photograph, and the real Claude model.
 
+### Sprint 7: RAG, policy questions with checked citations (done, 2026-12-20)
+- Retrieval: policies are split at their numbered headings; BM25 keyword search and local LSA embeddings are merged by rank. Superseded policies never enter the index.
+- Answers: each statement needs a section id we supplied, a word-for-word quote, and no number missing from the quote; otherwise it is removed. Model off or failing: the person still gets the sections.
+- Off-topic questions and requests for a lending decision never reach the model. Questions are redacted first.
+- A test keeps the policy numbers (43% DTI, 10% income difference, 5 MB, the four documents) equal to the code.
+- Measured on 28 held-out answerable questions: right section first 75%, in the first three 89%; 24 of 28 accepted; 7 of 8 unanswerable ones declined. **Hybrid did not beat keyword search alone** (both 75% / 89%).
+- Second AI provider: `GroqLlm` in `app/llm.py` (strict JSON schema, waits when rate-limited, never falls back to another company). AI settings are read from `.env`.
+- **First real-model run** (`openai/gpt-oss-120b` on Groq, synthetic data): extraction 22/22 fields correct, 0 trusted wrong; policy exam 23/28 right section cited, 8/8 unanswerable declined, no citation had to be removed. Four of the five misses were turned away by our own "not found" limit before the model was asked.
+- Seen in a real answer: a harmless but unsupported addition ("such as a marriage certificate") beside a genuine quote. The checks cannot catch that.
+- Not verified: the Claude provider against the live API (no Claude API key).
+
 ## Current sprint
-**Sprint 7: RAG** (not started)
+**Sprint 8: LangGraph agent** (not started)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
-- [ ] Run `python -m app.eval_extraction` once with real credentials (set `MORTGAGEMATE_LLM=on` and `ANTHROPIC_API_KEY`, or `ant auth login`) and record the numbers here.
+- [ ] Comprehension question (Sprint 7): the model's quote is real and from the right section. Why do we still compare the numbers?
+- [x] Run `app.eval_extraction` and `app.eval_policy --ask-model` with a real model (done with Groq, see Sprint 7).
 
 ## Concepts learned (verified)
 - Git vs. GitHub; staging area; secrets in `.env`; venv isolates packages, not Python versions.
@@ -77,15 +89,16 @@
 ## Tests executed
 Sprint 0: environment checks only.
 Sprint 3: 838 passed; real server checked with curl.
+Sprint 7: 1,827 passed locally (231 new; PostgreSQL and the real-model test skipped); real Groq model checked separately, including on a live server.
 Sprint 6.5: 1,596 passed locally (real Tesseract; PostgreSQL and the real-model test skipped).
 Sprint 6: 1,308 passed locally (fake LLM only; no real-model call).
 Sprint 5: 1,185 passed locally incl. real OCR (data/samples).
 Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real server; PostgreSQL run in CI.
 
 ## Known issues
-- No Claude API credentials are set up on this machine yet, so the real-model path is untested (see Sprint 6).
+- The Claude provider is untested against the live API (no key); Groq is the tested provider.
 - Docker and PostgreSQL are not installed locally; PostgreSQL is exercised in GitHub Actions only. Install Docker later for local PostgreSQL.
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 7 (RAG: policy ingestion, chunking, embeddings, cited Q&A, retrieval eval). First, one real-model run of `app.eval_extraction`.
+Sprint 8 (LangGraph agent: check documents, find gaps, draft a follow-up, wait for human approval). It can use the policy search to explain each request.

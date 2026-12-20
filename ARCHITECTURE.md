@@ -18,7 +18,7 @@ Each section is filled in with real details as its sprint is completed.
    |            |             |              |
    |   LLM API (Anthropic / OpenAI) <--------+
    v            v             v              v
- PostgreSQL (Sprint 4) + vector index (pgvector, Sprint 7)
+ PostgreSQL (Sprint 4); policy index in memory, built from data/policies/ (Sprint 7)
  File storage for uploaded synthetic PDFs (local folder -> object storage in prod)
 ```
 
@@ -60,3 +60,6 @@ mortgagemate-ai/
 | 2026-12-04 | Python 3.12 | Mature, supported by every library we plan to use | 3.13 (newer; occasional wheel gaps for ML/OCR libs) |
 | 2026-12-04 | `venv` + `requirements.txt` | Built into Python, nothing extra to learn in Sprint 0 | `uv`, Poetry (faster/richer; may adopt later) |
 | 2026-12-04 | Git with one branch per sprint | Isolates each sprint's work; mirrors real team workflow | Committing directly to `main` |
+| 2026-12-20 | Policy index in memory, not pgvector | 53 sections are searched in well under a second and rebuilt at start-up; a vector database would add a server extension for no gain | pgvector, once there are many thousands of sections or they change while running |
+| 2026-12-20 | Local LSA embeddings | No download, key or data leaving the machine; repeatable in CI. Any object with `embed(texts)` can replace it | A neural model (local or hosted): better with unseen wording, but must prove it on `app.eval_policy` |
+| 2026-12-20 | Policies are Markdown files in Git | Every rule change is reviewed and has a history | Database table with an editing screen |

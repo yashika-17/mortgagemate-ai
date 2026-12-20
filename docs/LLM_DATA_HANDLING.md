@@ -1,11 +1,14 @@
-# What is sent to the Claude API, exactly
+# What is sent to the AI service, exactly
 
 The LLM step (reading fields out of a document) is **off by default**. Nothing leaves this computer
-unless the owner sets `MORTGAGEMATE_LLM=on` **and** provides credentials (`ANTHROPIC_API_KEY`, or a
-sign-in made with `ant auth login`). Having a key in the environment is not enough on its own.
+unless the owner sets `MORTGAGEMATE_LLM=on` **and** provides credentials for the service named in
+`MORTGAGEMATE_PROVIDER`: `anthropic` (the default; `ANTHROPIC_API_KEY` or an `ant auth login` sign-in) or `groq` (`GROQ_API_KEY`).
+Text goes only to that one company; there is no fallback to the other. Having a key in the environment is not enough on its own.
 
 Even when it is on, nothing is sent when a document is uploaded. A person has to ask for extraction
 on one document (`POST /borrowers/{id}/documents/{doc_id}/extract`).
+
+Policy questions (`POST /policy/ask`) are the second place the model is used, see the end of this page.
 
 ## Look before you send
 
@@ -53,7 +56,20 @@ if anything sensitive-looking is still present.
 - Redaction is pattern matching. A secret written unusually (spelled out in words, split over two
   lines, or misread by OCR into something that no longer looks like a number) can get through.
 - Text quality matters: if OCR garbles a number, the pattern may not recognise it.
-- Anthropic's own retention rules apply to what is sent. Check them before using real documents.
+- The chosen company's own retention rules apply to what is sent. Check them before using real documents
+  (Groq: <https://console.groq.com/docs/your-data>).
 
 **Recommendation:** use real documents with the LLM switched off. Classification, OCR and quality
 checks all run locally and send nothing anywhere.
+
+## Policy questions (Sprint 7)
+
+When the LLM is on, `POST /policy/ask` sends one request per question, containing only:
+
+- a fixed instruction paragraph and the answer's JSON schema (`app/policy_qa.py`),
+- the question, **after the same redaction** as documents,
+- up to 4 sections of our own (fictional) policies.
+
+No borrower record or document is attached. But a **name** typed into a question is sent, because redaction does not
+remove names: ask about the rule, not the person. Questions the policies do not cover, and requests to approve or deny a
+loan, are answered without calling the model. With the LLM off, and always for `POST /policy/search`, nothing is sent.

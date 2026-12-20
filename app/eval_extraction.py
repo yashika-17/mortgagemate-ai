@@ -5,8 +5,8 @@ the model, the prompt or the effort level, run this and compare the numbers:
 
     python -m app.eval_extraction
 
-It needs real model credentials (MORTGAGEMATE_LLM=on plus ANTHROPIC_API_KEY, or a sign-in made with `ant auth login`)
-and makes one model call per document type, so it costs a few cents. It reads the sample PDFs
+It needs a real model (MORTGAGEMATE_LLM=on plus a key for Claude or Groq, see .env.example) and makes one
+model call per document type. It reads the sample PDFs
 straight from text (no OCR involved), so it measures only the LLM step.
 
 Two numbers per document type:
@@ -20,7 +20,7 @@ import sys
 
 from app.extraction import extract_text
 from app.field_extraction import SPECS, extract_fields
-from app.llm import llm_from_environment
+from app.llm import llm_from_environment, load_llm_settings
 from app.sample_documents import EXPECTED_FIELDS, make_pdf
 
 
@@ -58,9 +58,10 @@ def score(llm) -> dict:
 
 
 def main() -> int:
+    load_llm_settings()
     llm = llm_from_environment()
     if llm is None:
-        print("No model credentials found. Set MORTGAGEMATE_LLM=on and provide credentials (ANTHROPIC_API_KEY, or `ant auth login`).")
+        print("The model is off. Set MORTGAGEMATE_LLM=on and provide credentials (see .env.example).")
         return 1
     print(f"model: {llm.model}")
     report = score(llm)

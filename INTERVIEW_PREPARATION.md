@@ -32,6 +32,14 @@ Model answers are added only after I have attempted each question myself.
 1. `venv` + `requirements.txt` vs. `uv`/Poetry: when would you switch?
 2. One repository for backend and frontend (monorepo) vs. two repos?
 
+## Sprint 7 (RAG)
+1. What problem does RAG solve that a better prompt does not?
+2. Why combine keyword and vector search? What did our measurements say, and what would you do about it?
+3. Why are the evaluation questions split into a dev and a test half?
+4. How does the system avoid quoting an outdated policy?
+5. Which wrong answers can the citation checks catch, and which can they not?
+6. Why is there no vector database here? At what point would you add one?
+
 ## My answers
 
 ### Sprint 0 Fundamentals (attempted 2026-12-15, reviewed)

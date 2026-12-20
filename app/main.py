@@ -22,9 +22,11 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
 from app.field_extraction import build_request_preview, extract_fields
-from app.llm import llm_from_environment
+from app.llm import llm_from_environment, load_llm_settings
 from app.loader import load_borrowers
 from app.models import Borrower, InvalidBorrowerError
+from app.policy_index import Hit, default_index
+from app.policy_qa import answer_question
 from app.portfolio import review_flags, summarize
 from app.rules import calculate_dti, find_missing_documents
 from app.sample_data import REQUIRED_DOCUMENTS
@@ -36,6 +38,10 @@ from app.schemas import (
     DocumentOut,
     DocumentTextOut,
     ExtractionOut,
+    PassageOut,
+    PolicyAnswerOut,
+    PolicyOut,
+    QuestionIn,
     ReviewOut,
     SummaryOut,
 )
@@ -62,8 +68,9 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
     `ocr` reads the text out of scanned pages. Tests pass a fake one so they do not need
     the real OCR program installed.
 
-    `llm` reads fields out of document text (Sprint 6). None = switched off: the extract endpoint
-    answers 503. Tests pass a fake LLM that returns pre-written answers.
+    `llm` reads fields out of document text (Sprint 6) and writes policy answers (Sprint 7).
+    None = switched off: the extract endpoint answers 503, and policy questions get the matching
+    policy sections without a written answer. Tests pass a fake LLM that returns pre-written answers.
 
     Tests call create_app() to get a fresh empty app each time, so they never
     affect each other.
@@ -75,7 +82,7 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
 
     app = FastAPI(
         title="MortgageMate AI",
-        version="0.6.0",
+        version="0.7.0",
         description="Synthetic data only. Flags files for human review; never decides a loan.",
     )
 
@@ -240,6 +247,42 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
             "needs_human_review": bool(flags) or bool(flagged_documents),
         }
 
+    # ---- policy questions (RAG: search our policies, then answer with checked citations) ------
+    def passage_out(hit: Hit) -> dict:
+        return {name: getattr(hit.chunk, name) for name in PassageOut.model_fields}
+
+    @app.get("/policy/documents", response_model=list[PolicyOut])
+    def list_policies() -> list[dict]:
+        return [
+            {
+                "policy_id": policy.policy_id,
+                "title": policy.title,
+                "version": policy.version,
+                "effective": policy.effective,
+                "status": policy.status,
+                "sections": [f"{chunk.chunk_id} {chunk.heading}" for chunk in policy.chunks],
+            }
+            for policy in default_index().policies
+        ]
+
+    @app.post("/policy/search", response_model=list[PassageOut])
+    def search_policy(payload: QuestionIn) -> list[dict]:
+        """The closest policy sections. Never uses the AI model."""
+        return [passage_out(hit) for hit in default_index().search(payload.question)]
+
+    @app.post("/policy/ask", response_model=PolicyAnswerOut)
+    def ask_policy(payload: QuestionIn) -> dict:
+        """Answer from policy, with citations Python has checked. Uses the model if it is switched on (costs money)."""
+        # A plain `def` endpoint already runs in a worker thread, so a slow model call does not freeze the server.
+        answer = answer_question(payload.question, default_index(), llm)
+        return {
+            "status": answer.status,
+            "statements": [vars(statement) for statement in answer.statements],
+            "passages": [passage_out(hit) for hit in answer.passages],
+            "reasons": answer.reasons,
+            "model": answer.model,
+        }
+
     @app.get("/summary", response_model=SummaryOut)
     def get_summary() -> dict:
         return summarize(store.all())
@@ -270,6 +313,7 @@ def __getattr__(name: str):
     global _server_app
     if name == "app":
         if _server_app is None:
+            load_llm_settings()
             _server_app = create_app(seed=True, store=store_from_environment(), llm=llm_from_environment())
         return _server_app
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

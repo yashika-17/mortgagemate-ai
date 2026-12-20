@@ -2,6 +2,16 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 7
+### Added
+- `data/policies/`: 9 fictional policies (53 searchable sections) plus one superseded version; `data/policy_questions.json`: 68 questions with an answer key, split into dev and test halves.
+- `app/policy_index.py` (splitting, BM25, local LSA embeddings, rank merging, "not found" limit), `app/policy_qa.py` (cited answers and the citation checks), `app/eval_policy.py` (report: `docs/EVALUATION_REPORT_POLICY.md`).
+- Endpoints: `POST /policy/ask`, `POST /policy/search`, `GET /policy/documents`.
+- Groq as a second AI provider (`MORTGAGEMATE_PROVIDER=groq`), AI settings read from `.env`, `--ask-model` evaluation; first run with a real model.
+- Tests: `tests/test_policy.py`, `tests/test_groq.py`.
+### Fixed during the sprint
+- Redaction labels inside a question counted as unknown words and could turn a good question away.
+
 ## Sprint 6.5
 ### Added
 - `app/redaction.py`; the model only sees redacted text; `GET .../extract/preview`; `docs/LLM_DATA_HANDLING.md`.

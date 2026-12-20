@@ -94,6 +94,53 @@ class DocumentTextOut(BaseModel):
     text: str
 
 
+class QuestionIn(BaseModel):
+    """A policy question. Sent in the request body, never in the URL: URLs end up in logs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=500)
+
+
+class PassageOut(BaseModel):
+    """One policy section, with everything a person needs to look it up."""
+
+    chunk_id: str
+    section_id: str     # e.g. "DTI-2" = policy DTI, section 2
+    policy_title: str
+    version: str
+    effective: str
+    heading: str
+    text: str
+
+
+class StatementOut(BaseModel):
+    """One sentence of an answer. The quote was found word for word in the cited section."""
+
+    text: str
+    source_id: str
+    section_id: str
+    quote: str
+
+
+class PolicyAnswerOut(BaseModel):
+    status: str         # "answered", "needs_review", "passages_only", "not_found" or "refused"
+    statements: list[StatementOut]
+    passages: list[PassageOut]
+    reasons: list[str]
+    model: str
+    note: str = "Fictional policies. Check the quoted section before relying on an answer. A human makes every lending decision."
+
+
+class PolicyOut(BaseModel):
+    policy_id: str
+    title: str
+    version: str
+    effective: str
+    status: str         # "superseded" policies are listed but never searched
+    sections: list[str]
+
+
 class ReviewOut(BaseModel):
     """The result of running our rules on one borrower."""
 

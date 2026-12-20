@@ -14,7 +14,7 @@ human-in-the-loop workflow agent.
 
 ## Status
 
-Built in 12 sprints. Sprints 0-6 and 6.5 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
+Built in 12 sprints. Sprints 0-7 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 | Sprint | What it added | State |
 |--------|---------------|-------|
@@ -23,10 +23,11 @@ Built in 12 sprints. Sprints 0-6 and 6.5 are done; see [SPRINT_STATUS.md](SPRINT
 | 2 | `Borrower` model with validation, JSON loader, 120 synthetic borrowers, 640 tests | done |
 | 3 | FastAPI: borrower and document-upload API, paging, rule-based review, 198 API tests | done |
 | 4 | SQLAlchemy + Alembic migrations; the same API now runs on a real database (SQLite locally, PostgreSQL in CI); concurrency tests | done |
-| 5 | Document pipeline: read PDFs (text layer, then OCR for scans), rule-based classifier, mismatch and unreadable files flagged for a human | in progress |
+| 5 | Document pipeline: read PDFs (text layer, then OCR for scans), rule-based classifier, mismatch and unreadable files flagged for a human | done |
 | 6 | LLM structured extraction: the model returns fields with confidence and quotes, and Python checks every value (grounding, types, cross-field sanity) before trusting it; answer-key evaluation | done |
 | 6.5 | Real-world robustness: redaction before any LLM call (LLM off by default), picture quality checks and cleaning, two-reading agreement, OK / NEEDS_REVIEW / UNREADABLE for every document, a damage generator, an evaluation report counting "confident but wrong" (zero), a git-ignored `data/real/` folder, document deletion | done |
-| 7-11 |  RAG, LangGraph agent, integrations, production hardening, React dashboard | planned |
+| 7 | Policy Q&A (RAG): 9 fictional policies, hybrid search (BM25 + small local embeddings), answers whose every citation is checked by Python, "not found" instead of guessing, held-out retrieval evaluation | done |
+| 8-11 | LangGraph agent, integrations, production hardening, React dashboard | planned |
 
 ## What works today
 
@@ -35,6 +36,7 @@ Built in 12 sprints. Sprints 0-6 and 6.5 are done; see [SPRINT_STATUS.md](SPRINT
 - Uploaded documents are read (PDF text, or OCR for scans and photos), classified as pay stub / bank statement / W-2 / photo ID with plain rules, and flagged for a human when the type does not match, the text is unreadable, or OCR is missing.
 - An LLM can read a stored document into fields (`POST /borrowers/{id}/documents/{doc_id}/extract`). Every value must be backed by a quote that really appears in the document, or it is withheld and the file is flagged. Off unless model credentials are set.
 - Every document ends as OK, NEEDS_REVIEW or UNREADABLE with a plain reason ("image too blurry, please re-photograph in good light"). Photos are measured, cleaned and read twice; the two readings must agree. Sensitive numbers are redacted before any text could go to a model.
+- Staff can ask policy questions (`POST /policy/ask`). The right policy sections are found locally; if the AI model is on, it writes an answer where every sentence needs a real quote from a real section, or it is removed. Requests to approve or deny a loan are refused in code. Outdated policies are never searched.
 - Data can be stored in a database (SQLite or PostgreSQL) with versioned migrations, so it survives restarts.
 - Over 1,100 automated tests, run on every push by GitHub Actions, including against a real PostgreSQL server.
 
@@ -52,19 +54,34 @@ alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 
-Turn on LLM field extraction (optional; costs a few cents per document). It is OFF by default. Read [docs/LLM_DATA_HANDLING.md](docs/LLM_DATA_HANDLING.md) (exactly what is sent, what is removed first), then switch it on with `MORTGAGEMATE_LLM=on` plus either an API key or an `ant auth login` sign-in:
+Turn on the AI model (optional) for reading fields and writing policy answers. It is OFF by default, and works with Claude or with Groq (open models, has a free plan). Read [docs/LLM_DATA_HANDLING.md](docs/LLM_DATA_HANDLING.md) (exactly what is sent, what is removed first), then put your settings in the git-ignored `.env` file (template: `.env.example`; for Claude use `anthropic` and `ANTHROPIC_API_KEY`):
+
+```
+MORTGAGEMATE_LLM=on
+MORTGAGEMATE_PROVIDER=groq
+GROQ_API_KEY=...
+```
 
 ```powershell
-$env:MORTGAGEMATE_LLM = "on"
-$env:ANTHROPIC_API_KEY = "...your key, never committed..."
-python -m app.eval_extraction   # grades the model against the answer key first
+python -m app.eval_extraction          # grades field reading against the answer key
+python -m app.eval_policy --ask-model  # grades cited policy answers
 ```
+
+Measured once with a real model (`openai/gpt-oss-120b` on Groq, 2026-12-20, synthetic data only): 22 of 22 fields correct on the
+4 clean sample documents; on 36 held-out policy questions, the right section was cited for 23 of 28 answerable ones and all 8
+unanswerable ones were declined.
 
 Measure how the pipeline copes with damaged documents (writes `docs/EVALUATION_REPORT_SYNTHETIC.md`; needs Tesseract), or run it over your own files in the git-ignored `data/real/` folder:
 
 ```powershell
 python -m app.eval_pipeline
 python -m app.eval_pipeline --folder data/real
+```
+
+Measure the policy search (local and free; writes `docs/EVALUATION_REPORT_POLICY.md`):
+
+```powershell
+python -m app.eval_policy
 ```
 
 Make the fake sample documents (PDF, scanned PDF, PNG; written to `data/samples/`):
@@ -95,13 +112,19 @@ No real photograph has been tested. Real phone photos will fail in ways the gene
   needs a second opinion is read twice).
 - **Redaction is pattern-based.** A secret written in an unusual way (spelled out, split over lines) can slip through, and
   names, dates of birth and amounts are sent when the optional AI step is on. See `docs/LLM_DATA_HANDLING.md`.
-- **The real Claude model has still never been called** (no credentials on the development machine).
+- **Policy search is small and imperfect.** On 28 held-out questions the right section is in the first three for 89%, and 4 good
+  questions were wrongly answered "not found" (the closest sections are still shown). Hybrid search did **not** beat keyword search alone
+  on this small library. The embeddings are LSA, learned only from our own pages: they do not know that "Spanish" is a language.
+- **A correct quote does not prove a correct sentence.** The checks catch invented sections, quotes and numbers, not a twisted meaning
+  or a small addition. Seen with a real model: it wrote "such as a marriage certificate" next to a genuine quote that never says so.
+- **One real model, one run, small clean samples.** Groq's gpt-oss-120b was tested; Claude is supported in code but has never been called
+  (no Claude API key). Model answers on damaged or real documents have not been measured.
 - The upload endpoint accepts only PDF, PNG or JPEG whose first bytes match their label (415 otherwise). The pipeline itself also copes with mislabelled files.
 
 ## Planned stack
 
-Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy, Alembic, Anthropic/OpenAI APIs,
-LangGraph, a vector store (pgvector planned), PyMuPDF, OCR (Tesseract planned),
+Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy, Alembic, Anthropic and Groq APIs,
+LangGraph, PyMuPDF, OCR (Tesseract),
 React, Pytest, Docker. Each tool is added only in the sprint that needs it.
 
 ## Getting started (Windows / PowerShell)
