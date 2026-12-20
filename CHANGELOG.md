@@ -2,6 +2,12 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 9b: real e-mail
+### Changed
+- `MORTGAGEMATE_MAIL=smtp` now sends REAL mail to the borrower's address (any valid address unless `MORTGAGEMATE_ALLOWED_DOMAINS` narrows it). File mode stays the default and still only allows test domains. Mail settings are read from `.env`. Encrypted connection (STARTTLS or SSL) before the password; `From` defaults to the login account; Message-ID on the sender's domain.
+### Added
+- `python -m app.send_test you@address.com` (one real test message), `GET /mail/status`.
+
 ## Sprint 9
 ### Added
 - `app/mailer.py` (the only file that sends e-mail: `FileMailer` test inbox, `SmtpMailer`, allow-list of safe domains, header-injection guard), `app/outbox.py` (queue, retries with growing pauses, never twice, "uncertain" instead of a blind retry), `app/reminders.py`, `app/webhooks.py` (HMAC signature, 5-minute freshness), `app/worker.py` (background sender).

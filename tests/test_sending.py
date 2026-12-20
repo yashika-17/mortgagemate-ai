@@ -113,6 +113,25 @@ def test_only_safe_domains_by_default():
     assert "not valid" in recipient_problem("nonsense", DOMAINS)
 
 
+def test_real_mail_mode_allows_any_valid_address_unless_the_owner_narrows_it(monkeypatch):
+    monkeypatch.delenv("MORTGAGEMATE_ALLOWED_DOMAINS", raising=False)
+    monkeypatch.setenv("MORTGAGEMATE_MAIL", "smtp")
+    assert allowed_domains_from_environment() is None
+    assert recipient_problem("someone@gmail.com", None) is None
+    assert "not valid" in recipient_problem("nonsense", None)  # still must be a real-looking address
+    assert "no e-mail address" in recipient_problem("", None)
+    monkeypatch.setenv("MORTGAGEMATE_ALLOWED_DOMAINS", "bank.com, Gmail.com")
+    assert allowed_domains_from_environment() == frozenset({"bank.com", "gmail.com"})
+    assert recipient_problem("a@bank.com", frozenset({"bank.com"})) is None
+    assert recipient_problem("a@evil.com", frozenset({"bank.com"})) is not None
+
+
+def test_file_mode_still_refuses_real_domains(monkeypatch):
+    monkeypatch.delenv("MORTGAGEMATE_MAIL", raising=False)
+    monkeypatch.delenv("MORTGAGEMATE_ALLOWED_DOMAINS", raising=False)
+    assert allowed_domains_from_environment() == DEFAULT_ALLOWED_DOMAINS
+
+
 def test_operator_can_add_a_domain_on_purpose(monkeypatch):
     monkeypatch.setenv("MORTGAGEMATE_ALLOWED_DOMAINS", " My-Test.dev , ,other.test")
     domains = allowed_domains_from_environment()
@@ -129,7 +148,7 @@ def test_file_mailer_writes_one_file_and_a_repeat_overwrites_it(tmp_path):
     assert [f.name for f in files] == ["draft-1.eml"]
     text = files[0].read_text()
     assert "To: zelda@example.test" in text and "Please send your latest pay stub." in text
-    assert "Message-ID: <draft-1@mortgagemate.test>" in text
+    assert "Message-ID: <draft-1@example.test>" in text
 
 
 @pytest.mark.parametrize("field", ["to_address", "subject"])
@@ -160,8 +179,10 @@ class FakeSmtp:
 
     raises = None
     delivered = []
+    events = []
 
     def __init__(self, host, port, timeout=None):
+        FakeSmtp.events.append(type(self).__name__)
         if FakeSmtp.raises and isinstance(FakeSmtp.raises, OSError):
             raise FakeSmtp.raises
 
@@ -171,11 +192,11 @@ class FakeSmtp:
     def __exit__(self, *exc):
         return False
 
-    def starttls(self):
-        pass
+    def starttls(self, context=None):
+        FakeSmtp.events.append("starttls" if context is not None else "starttls-without-checks")
 
     def login(self, user, password):
-        pass
+        FakeSmtp.events.append(f"login:{user}")
 
     def send_message(self, message):
         if FakeSmtp.raises and not isinstance(FakeSmtp.raises, OSError):
@@ -185,17 +206,32 @@ class FakeSmtp:
 
 @pytest.fixture
 def fake_smtp(monkeypatch):
-    FakeSmtp.raises, FakeSmtp.delivered = None, []
+    FakeSmtp.raises, FakeSmtp.delivered, FakeSmtp.events = None, [], []
     monkeypatch.setattr(smtplib, "SMTP", FakeSmtp)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", type("FakeSmtpSsl", (FakeSmtp,), {}))
     return FakeSmtp
 
 
 EMAIL = OutgoingEmail("d-1", "zelda@example.test", "Hello", GOOD_BODY)
 
 
-def test_smtp_delivers(fake_smtp):
-    SmtpMailer("localhost", 1025, username="u", password="p", use_starttls=True).send(EMAIL)
+def test_smtp_delivers_encrypted_before_logging_in(fake_smtp):
+    SmtpMailer("localhost", 587, username="u@example.test", password="p").send(EMAIL)
     assert len(fake_smtp.delivered) == 1
+    assert fake_smtp.events == ["FakeSmtp", "starttls", "login:u@example.test"]  # encryption starts BEFORE the password is sent
+    assert fake_smtp.delivered[0]["From"] == "u@example.test"  # From defaults to the account that logs in
+
+
+def test_smtp_ssl_mode_and_bad_security_value(fake_smtp):
+    SmtpMailer("localhost", 465, username="u", password="p", security="ssl").send(EMAIL)
+    assert fake_smtp.events[0] == "FakeSmtpSsl" and "starttls" not in fake_smtp.events
+    with pytest.raises(ValueError):
+        SmtpMailer("localhost", security="plaintext-please")
+
+
+def test_smtp_sender_can_be_set_separately(fake_smtp):
+    SmtpMailer("localhost", username="login@example.test", password="p", sender="Loans <loans@example.test>").send(EMAIL)
+    assert fake_smtp.delivered[0]["From"] == "Loans <loans@example.test>"
 
 
 @pytest.mark.parametrize(
@@ -226,6 +262,12 @@ def test_mailer_from_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("MORTGAGEMATE_SMTP_HOST", "localhost")
     monkeypatch.setenv("MORTGAGEMATE_SMTP_PORT", "1025")
     assert mailer_from_environment().port == 1025
+    assert mailer_from_environment().security == "starttls"
+    monkeypatch.setenv("MORTGAGEMATE_SMTP_PORT", "465")
+    assert mailer_from_environment().security == "ssl"
+    monkeypatch.setenv("MORTGAGEMATE_SMTP_USER", "me@example.test")
+    with pytest.raises(ValueError, match="PASSWORD"):
+        mailer_from_environment()
     monkeypatch.setenv("MORTGAGEMATE_MAIL", "carrier-pigeon")
     with pytest.raises(ValueError):
         mailer_from_environment()
@@ -533,6 +575,40 @@ def test_a_message_found_stuck_after_a_crash_is_never_sent_again_by_itself(new_s
     # A person checks the inbox, finds nothing, and puts it back on purpose.
     store.requeue_outbox(store.list_outbox()[0].outbox_id, iso(NOW + timedelta(days=3)))
     assert process_outbox(store, mailer, DOMAINS, NOW + timedelta(days=3)).sent == 1 and len(mailer.sent) == 1
+
+
+def test_with_any_recipient_allowed_a_real_looking_address_is_sent(new_store):
+    store, mailer = new_store(), FakeMailer()
+    store.add(person(email="real.person@gmail.com"))
+    enqueue_for_draft(store, approved_draft(store), None, NOW)
+    assert process_outbox(store, mailer, None, NOW).sent == 1
+    assert mailer.sent[0].to_address == "real.person@gmail.com"
+
+
+def test_mail_status_endpoint_shows_the_setup_but_never_the_password(new_store):
+    smtp = SmtpMailer("smtp.example.test", 587, username="me@example.test", password="super-secret-pw")
+    client = TestClient(create_app(store=new_store(), mailer=smtp, allowed_domains=None))
+    status = client.get("/mail/status").json()
+    assert status["sending"] == "real e-mail (SMTP)" and status["from"] == "me@example.test"
+    assert status["any_recipient_allowed"] is True and "super-secret-pw" not in client.get("/mail/status").text
+    off = TestClient(create_app(store=new_store())).get("/mail/status").json()
+    assert off["sending"] == "off"
+
+
+def test_send_test_command(monkeypatch, capsys, fake_smtp):
+    from app import send_test
+
+    monkeypatch.setattr(send_test, "load_llm_settings", lambda: None)
+    monkeypatch.delenv("MORTGAGEMATE_MAIL", raising=False)
+    assert send_test.main(["x", "a@example.test"]) == 1 and "only write a file" in capsys.readouterr().out
+    monkeypatch.setenv("MORTGAGEMATE_MAIL", "smtp")
+    monkeypatch.setenv("MORTGAGEMATE_SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("MORTGAGEMATE_SMTP_USER", "me@example.test")
+    monkeypatch.setenv("MORTGAGEMATE_SMTP_PASSWORD", "pw")
+    assert send_test.main(["x", "a@example.test"]) == 0 and "sent from me@example.test" in capsys.readouterr().out
+    fake_smtp.raises = smtplib.SMTPAuthenticationError(535, b"bad password")
+    assert send_test.main(["x", "a@example.test"]) == 1 and "permanent" in capsys.readouterr().out
+    assert send_test.main(["x"]) == 2
 
 
 def test_a_borrower_without_an_address_is_recorded_as_failed_and_nothing_is_sent(new_store):

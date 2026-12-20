@@ -41,7 +41,7 @@ def retry_delay(attempts_so_far: int) -> timedelta:
     return timedelta(seconds=min(FIRST_RETRY_SECONDS * 2 ** (attempts_so_far - 1), MAX_RETRY_SECONDS))
 
 
-def enqueue_for_draft(store, draft: MessageDraft, allowed_domains: frozenset[str], now: datetime | None = None) -> tuple[OutboxItem, bool]:
+def enqueue_for_draft(store, draft: MessageDraft, allowed_domains: frozenset[str] | None, now: datetime | None = None) -> tuple[OutboxItem, bool]:
     """Put an approved draft in the outbox. Safe to call twice: the second call changes nothing."""
     if draft.status != "approved":
         raise ValueError(f"only an approved draft can be sent, this one is {draft.status}")
@@ -71,7 +71,7 @@ class OutboxRun:
     newly_queued: int = 0    # approved drafts that had no outbox item yet (the program stopped after approving)
 
 
-def process_outbox(store, mailer, allowed_domains: frozenset[str], now: datetime | None = None, limit: int = 20) -> OutboxRun:
+def process_outbox(store, mailer, allowed_domains: frozenset[str] | None, now: datetime | None = None, limit: int = 20) -> OutboxRun:
     """One pass of the worker. Safe to run as often as you like, and from several workers at once."""
     now = now or datetime.now(timezone.utc)
     run = OutboxRun()

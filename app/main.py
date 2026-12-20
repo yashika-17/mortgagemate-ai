@@ -91,13 +91,16 @@ FILE_SIGNATURES = {
 }
 
 
+FROM_ENVIRONMENT = object()  # "read the allowed domains from the environment" (None would mean "any address")
+
+
 def create_app(
     seed: bool = False,
     store=None,
     ocr=tesseract_ocr,
     llm=None,
     mailer=None,
-    allowed_domains=None,
+    allowed_domains=FROM_ENVIRONMENT,
     webhook_secret: str | None = None,
     worker_interval: float | None = None,
 ) -> FastAPI:
@@ -115,14 +118,14 @@ def create_app(
     policy sections without a written answer. Tests pass a fake LLM that returns pre-written answers.
 
     `mailer` sends approved messages (Sprint 9). None = sending is switched off: approved messages
-    still wait safely in the outbox. `allowed_domains` are the only domains mail may go to.
+    still wait safely in the outbox. `allowed_domains` are the only domains mail may go to (None = any valid address, for real mail).
     `webhook_secret` signs incoming webhooks; None = the webhook answers 503.
     `worker_interval` (seconds) starts a background thread that sends the queue while the server runs.
 
     Tests call create_app() to get a fresh empty app each time, so they never
     affect each other.
     """
-    domains = allowed_domains if allowed_domains is not None else allowed_domains_from_environment()
+    domains = allowed_domains_from_environment() if allowed_domains is FROM_ENVIRONMENT else allowed_domains  # None = any address
     if store is None:
         store = InMemoryBorrowerStore()
     if seed and not store.all():
@@ -401,6 +404,19 @@ def create_app(
             return store.get_outbox(outbox_id)
         except OutboxItemNotFoundError:
             raise HTTPException(status_code=404, detail=f"outbox item {outbox_id} not found") from None
+
+    @app.get("/mail/status")
+    def mail_status() -> dict:
+        """How sending is set up. Never shows the password."""
+        kind = type(mailer).__name__ if mailer is not None else None
+        return {
+            "sending": {"SmtpMailer": "real e-mail (SMTP)", "FileMailer": "test inbox (files only, nothing is sent)"}.get(kind, kind or "off"),
+            "from": getattr(mailer, "sender", None),
+            "smtp_host": getattr(mailer, "host", None),
+            "any_recipient_allowed": domains is None,
+            "allowed_domains": sorted(domains) if domains is not None else None,
+            "background_sender": bool(worker_interval),
+        }
 
     @app.get("/outbox", response_model=list[OutboxOut])
     def list_outbox(status: str | None = None, borrower_id: str | None = None) -> list[dict]:

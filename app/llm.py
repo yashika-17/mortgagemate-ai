@@ -38,7 +38,13 @@ GROQ_MAX_WAIT = 30.0    # seconds; if told to wait longer (a daily limit), give 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 # The only settings read from .env. DATABASE_URL is left out on purpose: the value copied from
 # .env.example is a placeholder and would point the app at a database that does not exist.
-LLM_SETTINGS = ("MORTGAGEMATE_LLM", "MORTGAGEMATE_PROVIDER", "MORTGAGEMATE_MODEL", "ANTHROPIC_API_KEY", "GROQ_API_KEY")
+LLM_SETTINGS = (
+    "MORTGAGEMATE_LLM", "MORTGAGEMATE_PROVIDER", "MORTGAGEMATE_MODEL", "ANTHROPIC_API_KEY", "GROQ_API_KEY",
+    # Sprint 9b: e-mail settings live in the same git-ignored .env file
+    "MORTGAGEMATE_MAIL", "MORTGAGEMATE_SMTP_HOST", "MORTGAGEMATE_SMTP_PORT", "MORTGAGEMATE_SMTP_USER",
+    "MORTGAGEMATE_SMTP_PASSWORD", "MORTGAGEMATE_SMTP_FROM", "MORTGAGEMATE_SMTP_SECURITY",
+    "MORTGAGEMATE_ALLOWED_DOMAINS", "MORTGAGEMATE_WORKER", "MORTGAGEMATE_WEBHOOK_SECRET",
+)  # fmt: skip
 
 
 class LlmError(RuntimeError):

@@ -7,16 +7,18 @@ Two senders with the same method, `send(email)`:
     SmtpMailer   hands the message to a mail server (SMTP). Point it at a test server such as
                  MailHog or Mailtrap while developing.
 
-Two safety rules that hold for BOTH:
-  1. SAFE RECIPIENTS ONLY. Mail goes only to addresses on an allow-list of domains. The default list is the
-     reserved "example" test domains, which can never reach a real person. Adding a real domain is a
-     deliberate act (MORTGAGEMATE_ALLOWED_DOMAINS), not an accident.
+Rules that hold for BOTH:
+  1. RECIPIENTS.  In file mode (the default) mail may only go to the reserved "example" test domains.
+     In smtp mode (real mail) it may go to any valid address, because that is the point. The owner can
+     still narrow it with MORTGAGEMATE_ALLOWED_DOMAINS (e.g. "mybank.com,gmail.com"). Either way a PERSON
+     has approved every message before it gets here: the AI never sends anything by itself.
   2. SAME MESSAGE, SAME ID. Every e-mail carries a Message-ID made from the draft id. Sending the same
      message again overwrites the same file / carries the same id, so a repeat is recognisable.
 """
 
 import os
 import smtplib
+import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import format_datetime
@@ -47,21 +49,27 @@ class OutgoingEmail:
     body: str
 
 
-def allowed_domains_from_environment() -> frozenset[str]:
-    """The default test domains, plus any the operator adds on purpose (comma separated)."""
-    extra = {d.strip().lower() for d in os.environ.get("MORTGAGEMATE_ALLOWED_DOMAINS", "").split(",") if d.strip()}
-    return DEFAULT_ALLOWED_DOMAINS | extra
+def allowed_domains_from_environment() -> frozenset[str] | None:
+    """Which domains mail may go to. None means "any valid address" (real mail only).
+
+    file mode: the test domains plus any the owner adds.
+    smtp mode: any address, unless the owner lists domains, and then ONLY those.
+    """
+    listed = {d.strip().lower() for d in os.environ.get("MORTGAGEMATE_ALLOWED_DOMAINS", "").split(",") if d.strip()}
+    if os.environ.get("MORTGAGEMATE_MAIL", "file").strip().lower() == "smtp":
+        return frozenset(listed) if listed else None
+    return DEFAULT_ALLOWED_DOMAINS | listed
 
 
-def recipient_problem(address: str, allowed_domains: frozenset[str]) -> str | None:
+def recipient_problem(address: str, allowed_domains: frozenset[str] | None) -> str | None:
     """Why we must not send to this address, or None if it is fine."""
     if not address:
         return "this borrower has no e-mail address on file"
     if not is_valid_email(address):
         return "the e-mail address is not valid"
     domain = address.rsplit("@", 1)[1].lower()
-    if domain not in allowed_domains:
-        return f"the domain {domain} is not on the allow-list of safe test domains"
+    if allowed_domains is not None and domain not in allowed_domains:
+        return f"the domain {domain} is not on the allow-list of domains mail may go to"
     return None
 
 
@@ -76,7 +84,8 @@ def build_message(email: OutgoingEmail, sender: str) -> EmailMessage:
     message["From"] = sender
     message["To"] = email.to_address
     message["Subject"] = email.subject
-    message["Message-ID"] = f"<{email.message_id}@mortgagemate.test>"
+    domain = sender.rsplit("@", 1)[-1].strip("> ") or "mortgagemate.test"  # a Message-ID on the sender's own domain
+    message["Message-ID"] = f"<{email.message_id}@{domain}>"
     message["Date"] = format_datetime(datetime.now(timezone.utc))
     message["X-MortgageMate-Draft"] = email.message_id
     message.set_content(email.body)
@@ -102,17 +111,22 @@ class FileMailer:
 class SmtpMailer:
     """Hands the e-mail to a mail server. Intended for a TEST server (see the safety rules above)."""
 
-    def __init__(self, host: str, port: int = 25, username: str = "", password: str = "",
-                 use_starttls: bool = False, sender: str = "mortgagemate@example.test", timeout: float = 15.0) -> None:  # fmt: skip
+    def __init__(self, host: str, port: int = 587, username: str = "", password: str = "",
+                 security: str = "starttls", sender: str = "", timeout: float = 20.0) -> None:  # fmt: skip
+        # security: "starttls" (port 587, the usual), "ssl" (port 465) or "none" (a local test server only)
+        if security not in ("starttls", "ssl", "none"):
+            raise ValueError("security must be starttls, ssl or none")
         self.host, self.port, self.username, self.password = host, port, username, password
-        self.use_starttls, self.sender, self.timeout = use_starttls, sender, timeout
+        self.security, self.timeout = security, timeout
+        self.sender = sender or username  # most providers insist that From is the account that logs in
 
     def send(self, email: OutgoingEmail) -> None:
         message = build_message(email, self.sender)
         try:
-            with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as server:
-                if self.use_starttls:
-                    server.starttls()
+            connect = smtplib.SMTP_SSL if self.security == "ssl" else smtplib.SMTP
+            with connect(self.host, self.port, timeout=self.timeout) as server:
+                if self.security == "starttls":
+                    server.starttls(context=ssl.create_default_context())  # refuse to send the password unencrypted
                 if self.username:
                     server.login(self.username, self.password)
                 server.send_message(message)
@@ -132,13 +146,13 @@ def mailer_from_environment():
         host = os.environ.get("MORTGAGEMATE_SMTP_HOST", "").strip()
         if not host:
             raise ValueError("MORTGAGEMATE_MAIL=smtp needs MORTGAGEMATE_SMTP_HOST")
-        return SmtpMailer(
-            host=host,
-            port=int(os.environ.get("MORTGAGEMATE_SMTP_PORT", "25")),
-            username=os.environ.get("MORTGAGEMATE_SMTP_USER", ""),
-            password=os.environ.get("MORTGAGEMATE_SMTP_PASSWORD", ""),
-            use_starttls=os.environ.get("MORTGAGEMATE_SMTP_STARTTLS", "").lower() == "on",
-        )
+        port = int(os.environ.get("MORTGAGEMATE_SMTP_PORT", "587"))
+        security = os.environ.get("MORTGAGEMATE_SMTP_SECURITY", "ssl" if port == 465 else "starttls").strip().lower()
+        username = os.environ.get("MORTGAGEMATE_SMTP_USER", "")
+        password = os.environ.get("MORTGAGEMATE_SMTP_PASSWORD", "")
+        if username and not password:
+            raise ValueError("MORTGAGEMATE_SMTP_USER is set but MORTGAGEMATE_SMTP_PASSWORD is empty")
+        return SmtpMailer(host, port, username, password, security, os.environ.get("MORTGAGEMATE_SMTP_FROM", ""))
     if kind != "file":
         raise ValueError("MORTGAGEMATE_MAIL must be 'file' or 'smtp'")
     return FileMailer(os.environ.get("MORTGAGEMATE_TEST_INBOX") or DEFAULT_TEST_INBOX)

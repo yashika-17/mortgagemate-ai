@@ -169,13 +169,34 @@ Everything stays on this computer by default: approved messages become `.eml` fi
 
 | Variable | Meaning |
 | --- | --- |
-| `MORTGAGEMATE_MAIL` | `file` (default) or `smtp` (hand mail to a test server such as MailHog) |
+| `MORTGAGEMATE_MAIL` | `smtp` = REAL e-mail to the borrower's address; `file` (default) = write `.eml` files, send nothing |
 | `MORTGAGEMATE_TEST_INBOX` | folder for `file` mode |
-| `MORTGAGEMATE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_STARTTLS` | for `smtp` mode |
-| `MORTGAGEMATE_ALLOWED_DOMAINS` | extra domains mail may go to (default: only reserved test domains such as `example.com`). Adding a real domain is a deliberate decision |
+| `MORTGAGEMATE_SMTP_HOST`, `_PORT` (587 or 465), `_USER`, `_PASSWORD`, `_FROM`, `_SECURITY` | for `smtp` mode |
+| `MORTGAGEMATE_ALLOWED_DOMAINS` | optional limit. In `smtp` mode: empty = any valid address; set = ONLY those domains. In `file` mode: extra domains beyond the test ones |
 | `MORTGAGEMATE_WORKER=on` | start the background sender (every 10 s). Without it, call `POST /outbox/process` |
 | `MORTGAGEMATE_WEBHOOK_SECRET` | shared secret for `POST /webhooks/documents`; unset = the webhook answers 503 |
 
 Walk through a whole send against a real server with `python docs/live_check_sprint9.py`. Create the new tables first with `alembic upgrade head` (migration 0006).
 
-Known limits: reminders run when `POST /reminders/run` is called (use any scheduler); the sender is tested against a test inbox and a fake SMTP server, not against a real mail provider; one outbox row per approved draft means a person must retry by hand after "failed" or "uncertain".
+Known limits: reminders run when `POST /reminders/run` is called (use any scheduler); one outbox row per approved draft means a person must retry by hand after "failed" or "uncertain".
+
+### Real e-mail
+
+Every message is still approved by a person first; the AI never sends anything by itself. To send real mail, add these lines to the git-ignored `.env` file (Gmail example; any provider with SMTP works):
+
+```
+MORTGAGEMATE_MAIL=smtp
+MORTGAGEMATE_SMTP_HOST=smtp.gmail.com
+MORTGAGEMATE_SMTP_PORT=587
+MORTGAGEMATE_SMTP_USER=you@gmail.com
+MORTGAGEMATE_SMTP_PASSWORD=your-16-letter-app-password
+MORTGAGEMATE_WORKER=on
+```
+
+Gmail needs an *app password* (Google account, Security, 2-Step Verification, App passwords), not your normal password. Check the settings with one real message to yourself:
+
+```powershell
+python -m app.send_test you@gmail.com
+```
+
+`GET /mail/status` shows how sending is set up (never the password). The password is only ever read from `.env` / the environment, and the connection is encrypted before it is sent.
