@@ -24,6 +24,7 @@ class BorrowerIn(BaseModel):
     documented_monthly_income: float = Field(ge=0, allow_inf_nan=False)
     monthly_debt_payments: float = Field(ge=0, allow_inf_nan=False)
     uploaded_documents: list[DocType] = Field(default_factory=list)
+    email: str = Field("", max_length=254)  # optional; checked again by Borrower()
 
 
 class BorrowerOut(BaseModel):
@@ -35,6 +36,7 @@ class BorrowerOut(BaseModel):
     documented_monthly_income: float
     monthly_debt_payments: float
     uploaded_documents: list[str]
+    email: str = ""
 
 
 class BorrowerPage(BaseModel):
@@ -177,7 +179,7 @@ class DraftOut(BaseModel):
     decided_by: str
     decided_at: str
     decision_reason: str
-    note: str = "Nothing has been sent. Sending approved messages is added in Sprint 9."
+    note: str = "An approved message is queued and sent by the outbox worker (see /outbox). Pending, rejected and superseded drafts are never sent."
 
 
 class AgentRunOut(BaseModel):
@@ -212,3 +214,49 @@ class SummaryOut(BaseModel):
     high_dti: int
     missing_documents: int
     income_mismatch: int
+
+
+class OutboxOut(BaseModel):
+    """One approved message on its way out. `status`: queued, sending, sent, failed or uncertain."""
+
+    outbox_id: str
+    draft_id: str
+    borrower_id: str
+    to_address: str
+    subject: str
+    status: str
+    attempts: int
+    next_attempt_at: str
+    last_error: str
+    created_at: str
+    sent_at: str
+    note: str = "uncertain = the program stopped mid-send; check the test inbox, then retry by hand only if it is not there."
+
+
+class OutboxRunOut(BaseModel):
+    sent: int
+    retry_later: int
+    failed: int
+    uncertain: int
+    newly_queued: int
+
+
+class RetryIn(BaseModel):
+    """Optional corrected address, for a message that failed because the address was missing or wrong."""
+
+    to_address: str | None = Field(None, max_length=254)
+
+
+class RemindersOut(BaseModel):
+    drafted: list[str]  # borrowers who now have a new PENDING reminder draft; nothing was sent
+    note: str = "Reminders are drafts. A person approves each one before anything is sent."
+
+
+class WebhookIn(BaseModel):
+    event_id: str = Field(min_length=1, max_length=100)
+    borrower_id: str = Field(min_length=1, max_length=40)
+
+
+class WebhookOut(BaseModel):
+    status: str  # "handled" or "duplicate"
+    agent_status: str | None = None

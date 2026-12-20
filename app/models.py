@@ -6,7 +6,17 @@ bad data at the moment the object is created.
 """
 
 import math
+import re
 from dataclasses import dataclass, field
+
+# A deliberately plain shape: something@something.something, no spaces, no line breaks.
+# (Line breaks matter: an address containing "\r\n" could inject extra e-mail headers.)
+EMAIL_SHAPE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$")
+MAX_EMAIL_LENGTH = 254
+
+
+def is_valid_email(address: str) -> bool:
+    return isinstance(address, str) and len(address) <= MAX_EMAIL_LENGTH and EMAIL_SHAPE.fullmatch(address) is not None
 
 
 # The three money fields, so we can check them all with one loop.
@@ -31,6 +41,7 @@ class Borrower:
     documented_monthly_income: float
     monthly_debt_payments: float
     uploaded_documents: list[str] = field(default_factory=list)
+    email: str = ""  # Sprint 9: where approved messages go. "" = unknown, so nothing can be sent.
 
     # __post_init__ runs automatically right after the object is created.
     # Raising an exception here means an invalid Borrower can never exist.
@@ -55,6 +66,9 @@ class Borrower:
             isinstance(doc, str) for doc in self.uploaded_documents
         ):
             raise InvalidBorrowerError(f"{self.borrower_id}: uploaded_documents must be a list of text")
+
+        if self.email != "" and not is_valid_email(self.email):
+            raise InvalidBorrowerError(f"{self.borrower_id}: email is not a valid address")
 
         # Step 2: are the values SENSIBLE? (Your negative-debt rule from the exercise.)
         # Income is not checked here on purpose: a stated income of 0 is a real

@@ -38,3 +38,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- Sprint 9: the local "test inbox" where FileMailer writes e-mails (never committed) ---
+data/test_inbox/

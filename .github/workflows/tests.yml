@@ -76,6 +76,22 @@ jobs:
           curl -sf "localhost:8000/borrowers?limit=1" | grep -q '"total":121'
           stop_server
 
+      # Sprint 9: on PostgreSQL, approve a message and let the sender run twice: exactly one e-mail.
+      - name: send smoke test on PostgreSQL
+        run: |
+          export MORTGAGEMATE_MAIL=file MORTGAGEMATE_TEST_INBOX=/tmp/ci_inbox MORTGAGEMATE_LLM=off
+          python -m uvicorn app.main:app --port 8000 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do curl -sf localhost:8000/health > /dev/null && break; sleep 1; done
+          curl -sf -X POST localhost:8000/borrowers -H 'content-type: application/json' \
+            -d '{"borrower_id":"CI-2","name":"CI Mail","stated_monthly_income":5000,"documented_monthly_income":5000,"monthly_debt_payments":900,"email":"ci@example.test"}' > /dev/null
+          DRAFT=$(curl -sf -X POST localhost:8000/borrowers/CI-2/agent/run | python -c "import sys,json; print(json.load(sys.stdin)['draft']['draft_id'])")
+          curl -sf -X POST localhost:8000/drafts/$DRAFT/approve -H 'content-type: application/json' -d '{"reviewer":"CI"}' > /dev/null
+          curl -sf -X POST localhost:8000/outbox/process | grep -q '"sent":1'
+          curl -sf -X POST localhost:8000/outbox/process | grep -q '"sent":0'
+          test "$(ls /tmp/ci_inbox | wc -l)" = "1"
+          kill "$SERVER_PID"; wait "$SERVER_PID" || true
+
       - run: alembic downgrade base
       - run: alembic upgrade head
       - run: alembic downgrade base

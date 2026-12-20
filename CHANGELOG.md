@@ -2,6 +2,15 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 9
+### Added
+- `app/mailer.py` (the only file that sends e-mail: `FileMailer` test inbox, `SmtpMailer`, allow-list of safe domains, header-injection guard), `app/outbox.py` (queue, retries with growing pauses, never twice, "uncertain" instead of a blind retry), `app/reminders.py`, `app/webhooks.py` (HMAC signature, 5-minute freshness), `app/worker.py` (background sender).
+- Borrowers have an optional, validated `email`. Migration 0006: `borrowers.email`, `outbox` (UNIQUE `draft_id`), `webhook_events` (UNIQUE `event_id`).
+- Endpoints: `GET /outbox`, `GET /outbox/{id}`, `POST /outbox/process`, `POST /outbox/{id}/retry`, `POST /reminders/run`, `POST /webhooks/documents`.
+- `docs/live_check_sprint9.py` (real server: webhook, approval, background send, restart). Tests: `tests/test_sending.py`.
+### Changed
+- Approving a draft now queues it for sending (the approve response and the draft note say so).
+
 ## Sprint 8
 ### Added
 - `app/gaps.py` (what to ask the borrower, what only staff should see), `app/borrower_message.py` (writing and checking the message), `app/agent.py` (the LangGraph workflow), `app/eval_agent.py`.

@@ -28,7 +28,8 @@ Built in 12 sprints. Sprints 0-8 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 | 6.5 | Real-world robustness: redaction before any LLM call (LLM off by default), picture quality checks and cleaning, two-reading agreement, OK / NEEDS_REVIEW / UNREADABLE for every document, a damage generator, an evaluation report counting "confident but wrong" (zero), a git-ignored `data/real/` folder, document deletion | done |
 | 7 | Policy Q&A (RAG): 9 fictional policies, hybrid search (BM25 + small local embeddings), answers whose every citation is checked by Python, "not found" instead of guessing, held-out retrieval evaluation | done |
 | 8 | Workflow agent (LangGraph): reads new documents, finds gaps, looks up the policy, drafts ONE message to the borrower, checks it, and waits for a person to approve, edit or reject | done |
-| 9-11 | integrations, production hardening, React dashboard | planned |
+| 9 | Integrations and automation: approved messages go through an outbox (retries, never twice) to a safe test inbox; reminders as new drafts; a signed, replay-proof webhook; a background worker | done |
+| 10-11 | production hardening, React dashboard | planned |
 
 ## What works today
 
@@ -38,7 +39,10 @@ Built in 12 sprints. Sprints 0-8 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 - An LLM can read a stored document into fields (`POST /borrowers/{id}/documents/{doc_id}/extract`). Every value must be backed by a quote that really appears in the document, or it is withheld and the file is flagged. Off unless model credentials are set.
 - Every document ends as OK, NEEDS_REVIEW or UNREADABLE with a plain reason ("image too blurry, please re-photograph in good light"). Photos are measured, cleaned and read twice; the two readings must agree. Sensitive numbers are redacted before any text could go to a model.
 - Staff can ask policy questions (`POST /policy/ask`). The right policy sections are found locally; if the AI model is on, it writes an answer where every sentence needs a real quote from a real section, or it is removed. Requests to approve or deny a loan are refused in code. Outdated policies are never searched.
-- One call checks a whole loan file (`POST /borrowers/{id}/agent/run`) and leaves a draft message in a to-do list (`GET /drafts?status=pending`). A person approves (with or without edits) or rejects it. Nothing is sent yet: sending comes in Sprint 9. The AI never sees the borrower's name or income, and findings such as a high debt ratio go to staff only.
+- One call checks a whole loan file (`POST /borrowers/{id}/agent/run`) and leaves a draft message in a to-do list (`GET /drafts?status=pending`). A person approves (with or without edits) or rejects it. The AI never sees the borrower's name, income or e-mail address, and findings such as a high debt ratio go to staff only.
+- An approved message is queued in an outbox (`GET /outbox`) and sent by a worker: temporary problems are retried with growing pauses, permanent ones are shown to staff, and a message is never sent twice, not even after a crash (a message that may or may not have left is marked `uncertain` for a person to check). Mail goes ONLY to an allow-list of safe test domains (`example.com`, `example.test`, ...) and by default is written as `.eml` files into `data/test_inbox/`, not sent anywhere. See "Sending (Sprint 9)" below.
+- `POST /reminders/run` drafts a follow-up for borrowers who were written to 3+ days ago and still have gaps (at most two reminders). A reminder is a draft: a person approves it like any other message.
+- `POST /webhooks/documents` lets another system say "documents arrived". The call must be signed (HMAC-SHA256) and fresh (5 minutes), and a repeated event id is acknowledged but not handled twice.
 - Data can be stored in a database (SQLite or PostgreSQL) with versioned migrations, so it survives restarts.
 - Over 1,100 automated tests, run on every push by GitHub Actions, including against a real PostgreSQL server.
 
@@ -158,3 +162,20 @@ Copy-Item .env.example .env   # then fill in values; .env is never committed
 | [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md) | Questions and how to explain the project |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, when |
 | [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | Every file explained in plain words |
+
+## Sending (Sprint 9)
+
+Everything stays on this computer by default: approved messages become `.eml` files in `data/test_inbox/` (git-ignored) that any mail program can open. Settings are real environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `MORTGAGEMATE_MAIL` | `file` (default) or `smtp` (hand mail to a test server such as MailHog) |
+| `MORTGAGEMATE_TEST_INBOX` | folder for `file` mode |
+| `MORTGAGEMATE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_STARTTLS` | for `smtp` mode |
+| `MORTGAGEMATE_ALLOWED_DOMAINS` | extra domains mail may go to (default: only reserved test domains such as `example.com`). Adding a real domain is a deliberate decision |
+| `MORTGAGEMATE_WORKER=on` | start the background sender (every 10 s). Without it, call `POST /outbox/process` |
+| `MORTGAGEMATE_WEBHOOK_SECRET` | shared secret for `POST /webhooks/documents`; unset = the webhook answers 503 |
+
+Walk through a whole send against a real server with `python docs/live_check_sprint9.py`. Create the new tables first with `alembic upgrade head` (migration 0006).
+
+Known limits: reminders run when `POST /reminders/run` is called (use any scheduler); the sender is tested against a test inbox and a fake SMTP server, not against a real mail provider; one outbox row per approved draft means a person must retry by hand after "failed" or "uncertain".

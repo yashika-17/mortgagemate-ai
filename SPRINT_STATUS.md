@@ -78,13 +78,23 @@
 - Live check with a database: upload, run, server restart, approve (200), approve again (409).
 - Not done on purpose: sending (Sprint 9), logins for reviewers (Sprint 10).
 
+### Sprint 9: integrations and automation (done, 2026-12-20)
+- Approved messages go to an OUTBOX (one row per draft, enforced by a database UNIQUE rule) and a worker sends them: temporary failures retry after 1, 2, 4 ... minutes (max 5 tries), permanent ones become `failed`, a program that died mid-send leaves an `uncertain` item that is never retried automatically.
+- `app/mailer.py` writes `.eml` files into a git-ignored test inbox by default; an SMTP sender exists for a test server. Mail goes only to an allow-list of reserved test domains, checked when queuing AND again at the moment of sending, together with the "no promises" wording check.
+- Reminders (`POST /reminders/run`): a new draft for a borrower written to 3+ days ago who still has gaps (max 3 messages in total, none while a person already has a draft open, none after a rejection). A person approves each one.
+- Signed webhook (`POST /webhooks/documents`): HMAC-SHA256 over timestamp + body, 5-minute freshness, event ids remembered in the database (a repeat is acknowledged, not handled), a failed event can be retried by the sender.
+- Borrowers got an optional validated e-mail (header-injection safe); the AI is never given it. Migration 0006.
+- Verified: every new guard was broken on purpose and a test failed (allow-list at send time, approved-only queuing, the database "still queued" check on claiming, stuck-item detection, signature check, event de-duplication). A live run on a real server with SQLite: wrong-secret webhook refused, signed webhook drafts, approve once (second click 409), background worker wrote ONE e-mail, a restart and repeated webhook produced no second e-mail.
+- Not verified: a real mail provider or real SMTP server (a fake SMTP class is used); PostgreSQL locally (CI only); reminders are not on a timer (call the endpoint from any scheduler).
+
 ## Current sprint
-**Sprint 9: integrations and automation** (not started)
+**Sprint 10: production hardening** (not started)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
 - [ ] Comprehension question (Sprint 7): the model's quote is real and from the right section. Why do we still compare the numbers?
 - [ ] Comprehension question (Sprint 8): why is the AI not told the borrower's name, when the message clearly needs it?
+- [ ] Comprehension question (Sprint 9): the program dies right after the mail server said "ok" but before we wrote "sent". Why do we NOT simply retry that message?
 - [x] Run `app.eval_extraction` and `app.eval_policy --ask-model` with a real model (done with Groq, see Sprint 7).
 
 ## Concepts learned (verified)
@@ -96,6 +106,7 @@
 - Terminal navigation (`cd`, `ls`, knowing which folder you're in).
 
 ## Tests executed
+Sprint 9: 2,065 passed locally (146 new; PostgreSQL and the real-model test skipped); live server run with restart checked separately (docs/live_check_sprint9.py).
 Sprint 0: environment checks only.
 Sprint 3: 838 passed; real server checked with curl.
 Sprint 8: 1,919 passed locally (92 new; PostgreSQL and the real-model test skipped); real Groq model and a live server with a restart checked separately.
@@ -111,4 +122,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 9 (send approved messages to a safe test inbox, reminders, background jobs, retries, never sending twice). Borrowers need an email address field first.
+Sprint 10 (production hardening: logins for reviewers, logging, limits, secrets, deployment).

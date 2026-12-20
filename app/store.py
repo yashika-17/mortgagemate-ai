@@ -39,6 +39,14 @@ class DraftNotPendingError(Exception):
     """This draft was already approved, rejected or replaced, so it cannot be decided again."""
 
 
+class OutboxItemNotFoundError(Exception):
+    """No outbox item has this id."""
+
+
+class OutboxItemNotRetryableError(Exception):
+    """Only a "failed" or "uncertain" item can be put back in the queue by hand."""
+
+
 def utc_now() -> str:
     """The current time as text, in UTC ("2026-12-20T15:04:05+00:00"), the same on every database."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -65,6 +73,32 @@ class MessageDraft:
     decided_by: str = ""
     decided_at: str = ""
     decision_reason: str = ""
+
+
+@dataclass
+class OutboxItem:
+    """An approved message on its way out (Sprint 9).
+
+    status:  queued -> sending -> sent
+                         |  -> queued (again, later)   a temporary problem: try again after a pause
+                         |  -> failed                   a permanent problem, or too many tries
+                         '-- -> uncertain               the program stopped mid-send: we do NOT know if it left
+    `uncertain` is never retried automatically, because sending twice is worse than a person checking.
+    """
+
+    draft_id: str
+    borrower_id: str
+    to_address: str
+    subject: str
+    body: str
+    status: str = "queued"
+    attempts: int = 0
+    next_attempt_at: str = field(default_factory=utc_now)  # not before this time
+    claimed_at: str = ""
+    last_error: str = ""
+    outbox_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    created_at: str = field(default_factory=utc_now)
+    sent_at: str = ""
 
 
 @dataclass
@@ -104,6 +138,8 @@ class InMemoryBorrowerStore:
         self._borrowers: dict[str, Borrower] = {}
         self._documents: dict[str, list[StoredDocument]] = {}
         self._drafts: dict[str, MessageDraft] = {}  # draft id -> draft, oldest first
+        self._outbox: dict[str, OutboxItem] = {}    # outbox id -> item, oldest first
+        self._events: set[str] = set()              # webhook event ids already handled
         # Web servers handle several requests at once. Without a lock, two requests could
         # both see "id is free" and both insert it. The lock lets one at a time through.
         self._lock = threading.Lock()
@@ -261,6 +297,95 @@ class InMemoryBorrowerStore:
             if body is not None:
                 draft.body = body
             return copy.deepcopy(draft)
+
+    # ---- the outbox (Sprint 9) ----
+    def enqueue_outbox(self, item: OutboxItem) -> tuple[OutboxItem, bool]:
+        """Queue a message. One per draft: asking again returns the existing item and False."""
+        with self._lock:
+            if item.borrower_id not in self._borrowers:
+                raise BorrowerNotFoundError(item.borrower_id)
+            for existing in self._outbox.values():
+                if existing.draft_id == item.draft_id:
+                    return copy.deepcopy(existing), False
+            self._outbox[item.outbox_id] = copy.deepcopy(item)
+            return copy.deepcopy(item), True
+
+    def get_outbox(self, outbox_id: str) -> OutboxItem:
+        with self._lock:
+            if outbox_id not in self._outbox:
+                raise OutboxItemNotFoundError(outbox_id)
+            return copy.deepcopy(self._outbox[outbox_id])
+
+    def list_outbox(self, status: str | None = None, borrower_id: str | None = None) -> list[OutboxItem]:
+        with self._lock:
+            return [
+                copy.deepcopy(item)
+                for item in self._outbox.values()
+                if status in (None, item.status) and borrower_id in (None, item.borrower_id)
+            ]
+
+    def claim_outbox(self, now: str, limit: int = 20) -> list[OutboxItem]:
+        """Take the queued items that are due, marking each "sending" so no other worker takes it too."""
+        with self._lock:
+            claimed = []
+            for item in self._outbox.values():
+                if len(claimed) >= limit:
+                    break
+                if item.status == "queued" and item.next_attempt_at <= now:
+                    item.status, item.claimed_at, item.attempts = "sending", now, item.attempts + 1
+                    claimed.append(copy.deepcopy(item))
+            return claimed
+
+    def finish_outbox(self, outbox_id: str, status: str, now: str, error: str = "", retry_at: str = "") -> bool:
+        """Record the result of a send. Only an item that is "sending" can be finished; False = it was not."""
+        with self._lock:
+            item = self._outbox.get(outbox_id)
+            if item is None or item.status != "sending":
+                return False
+            item.status, item.last_error = status, error
+            if status == "sent":
+                item.sent_at = now
+            if status == "queued":
+                item.next_attempt_at = retry_at
+            return True
+
+    def mark_stuck_outbox(self, claimed_before: str) -> int:
+        """Items that have said "sending" for too long: the program probably died mid-send. -> "uncertain"."""
+        with self._lock:
+            count = 0
+            for item in self._outbox.values():
+                if item.status == "sending" and item.claimed_at < claimed_before:
+                    item.status = "uncertain"
+                    item.last_error = "the program stopped while sending: check the test inbox before sending again"
+                    count += 1
+            return count
+
+    def requeue_outbox(self, outbox_id: str, now: str, to_address: str | None = None) -> OutboxItem:
+        """A person puts a "failed" or "uncertain" item back in the queue (optionally with a corrected address)."""
+        with self._lock:
+            item = self._outbox.get(outbox_id)
+            if item is None:
+                raise OutboxItemNotFoundError(outbox_id)
+            if item.status not in ("failed", "uncertain"):
+                raise OutboxItemNotRetryableError(item.status)
+            item.status, item.attempts, item.next_attempt_at, item.last_error = "queued", 0, now, ""
+            if to_address is not None:
+                item.to_address = to_address
+            return copy.deepcopy(item)
+
+    # ---- incoming webhook events (Sprint 9) ----
+    def record_event(self, event_id: str) -> bool:
+        """True the first time this event id is seen, False for every repeat."""
+        with self._lock:
+            if event_id in self._events:
+                return False
+            self._events.add(event_id)
+            return True
+
+    def forget_event(self, event_id: str) -> None:
+        """Undo record_event, so that the sender's retry of a FAILED event is handled instead of ignored."""
+        with self._lock:
+            self._events.discard(event_id)
 
 
 # Older name, kept so any earlier code that says `BorrowerStore` still works.

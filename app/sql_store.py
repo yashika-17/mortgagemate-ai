@@ -12,13 +12,13 @@ import copy
 import threading
 import uuid
 
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from app.documents import DocumentAnalysis
 from app.models import Borrower
-from app.orm import BorrowerRow, DocumentRow, DraftRow
+from app.orm import BorrowerRow, DocumentRow, DraftRow, OutboxRow, WebhookEventRow
 from app.store import (
     BorrowerNotFoundError,
     DocumentNotFoundError,
@@ -26,6 +26,9 @@ from app.store import (
     DraftNotPendingError,
     DuplicateBorrowerError,
     MessageDraft,
+    OutboxItem,
+    OutboxItemNotFoundError,
+    OutboxItemNotRetryableError,
     StoredDocument,
     utc_now,
 )
@@ -40,6 +43,7 @@ def _to_borrower(row: BorrowerRow) -> Borrower:
         documented_monthly_income=row.documented_monthly_income,
         monthly_debt_payments=row.monthly_debt_payments,
         uploaded_documents=list(row.uploaded_documents),
+        email=row.email,
     )
 
 
@@ -51,6 +55,7 @@ def _to_row(borrower: Borrower) -> BorrowerRow:
         documented_monthly_income=borrower.documented_monthly_income,
         monthly_debt_payments=borrower.monthly_debt_payments,
         uploaded_documents=list(borrower.uploaded_documents),
+        email=borrower.email,
     )
 
 
@@ -89,6 +94,17 @@ DRAFT_COLUMNS = (
 def _to_draft(row: DraftRow) -> MessageDraft:
     values = {name: copy.deepcopy(getattr(row, name)) for name in DRAFT_COLUMNS}
     return MessageDraft(borrower_id=row.borrower.borrower_id, **values)
+
+
+OUTBOX_COLUMNS = (
+    "outbox_id", "draft_id", "to_address", "subject", "body", "status", "attempts", "next_attempt_at",
+    "claimed_at", "last_error", "created_at", "sent_at",
+)  # fmt: skip
+
+
+def _to_outbox(row: OutboxRow) -> OutboxItem:
+    values = {name: getattr(row, name) for name in OUTBOX_COLUMNS}
+    return OutboxItem(borrower_id=row.borrower.borrower_id, **values)
 
 
 class SqlBorrowerStore:
@@ -256,3 +272,114 @@ class SqlBorrowerStore:
         if not changed:
             raise DraftNotPendingError(draft.status)
         return draft
+
+    # ---- the outbox (Sprint 9) ----
+    def enqueue_outbox(self, item: OutboxItem) -> tuple[OutboxItem, bool]:
+        """Queue a message. One per draft: asking again returns the existing item and False."""
+        try:
+            with self._sessions.begin() as session:
+                row = self._row(session, item.borrower_id)
+                session.add(OutboxRow(borrower_pk=row.id, **{name: getattr(item, name) for name in OUTBOX_COLUMNS}))
+            return copy.deepcopy(item), True
+        except IntegrityError:
+            # The UNIQUE rule on draft_id fired (or the outbox id repeated): this draft is already queued.
+            with self._sessions() as session:
+                existing = session.scalar(select(OutboxRow).where(OutboxRow.draft_id == item.draft_id))
+                if existing is None:
+                    raise
+                return _to_outbox(existing), False
+
+    def get_outbox(self, outbox_id: str) -> OutboxItem:
+        with self._sessions() as session:
+            row = session.scalar(select(OutboxRow).where(OutboxRow.outbox_id == outbox_id))
+            if row is None:
+                raise OutboxItemNotFoundError(outbox_id)
+            return _to_outbox(row)
+
+    def list_outbox(self, status: str | None = None, borrower_id: str | None = None) -> list[OutboxItem]:
+        query = select(OutboxRow).join(BorrowerRow).order_by(OutboxRow.id)
+        if status is not None:
+            query = query.where(OutboxRow.status == status)
+        if borrower_id is not None:
+            query = query.where(BorrowerRow.borrower_id == borrower_id)
+        with self._sessions() as session:
+            return [_to_outbox(row) for row in session.scalars(query)]
+
+    def claim_outbox(self, now: str, limit: int = 20) -> list[OutboxItem]:
+        """Take the queued items that are due, marking each "sending" so no other worker takes it too."""
+        claimed = []
+        with self._sessions() as session:
+            due = session.scalars(
+                select(OutboxRow.outbox_id)
+                .where(OutboxRow.status == "queued", OutboxRow.next_attempt_at <= now)
+                .order_by(OutboxRow.id)
+                .limit(limit)
+            ).all()
+        for outbox_id in due:
+            with self._sessions.begin() as session:
+                # Compare-and-swap: this UPDATE only works if the item is STILL queued. Of two workers
+                # reaching for the same item at once, the database lets exactly one change the row.
+                won = session.execute(
+                    update(OutboxRow)
+                    .where(OutboxRow.outbox_id == outbox_id, OutboxRow.status == "queued")
+                    .values(status="sending", claimed_at=now, attempts=OutboxRow.attempts + 1)
+                ).rowcount
+            if won:
+                claimed.append(self.get_outbox(outbox_id))
+        return claimed
+
+    def finish_outbox(self, outbox_id: str, status: str, now: str, error: str = "", retry_at: str = "") -> bool:
+        """Record the result of a send. Only an item that is "sending" can be finished; False = it was not."""
+        values: dict = {"status": status, "last_error": error}
+        if status == "sent":
+            values["sent_at"] = now
+        if status == "queued":
+            values["next_attempt_at"] = retry_at
+        with self._sessions.begin() as session:
+            changed = session.execute(
+                update(OutboxRow).where(OutboxRow.outbox_id == outbox_id, OutboxRow.status == "sending").values(**values)
+            ).rowcount
+        return bool(changed)
+
+    def mark_stuck_outbox(self, claimed_before: str) -> int:
+        """Items that have said "sending" for too long: the program probably died mid-send. -> "uncertain"."""
+        with self._sessions.begin() as session:
+            return session.execute(
+                update(OutboxRow)
+                .where(OutboxRow.status == "sending", OutboxRow.claimed_at < claimed_before)
+                .values(
+                    status="uncertain",
+                    last_error="the program stopped while sending: check the test inbox before sending again",
+                )
+            ).rowcount
+
+    def requeue_outbox(self, outbox_id: str, now: str, to_address: str | None = None) -> OutboxItem:
+        """A person puts a "failed" or "uncertain" item back in the queue (optionally with a corrected address)."""
+        values: dict = {"status": "queued", "attempts": 0, "next_attempt_at": now, "last_error": ""}
+        if to_address is not None:
+            values["to_address"] = to_address
+        with self._sessions.begin() as session:
+            changed = session.execute(
+                update(OutboxRow)
+                .where(OutboxRow.outbox_id == outbox_id, OutboxRow.status.in_(("failed", "uncertain")))
+                .values(**values)
+            ).rowcount
+        item = self.get_outbox(outbox_id)  # raises OutboxItemNotFoundError for an unknown id
+        if not changed:
+            raise OutboxItemNotRetryableError(item.status)
+        return item
+
+    # ---- incoming webhook events (Sprint 9) ----
+    def record_event(self, event_id: str) -> bool:
+        """True the first time this event id is seen, False for every repeat."""
+        try:
+            with self._sessions.begin() as session:
+                session.add(WebhookEventRow(event_id=event_id, received_at=utc_now()))
+            return True
+        except IntegrityError:
+            return False
+
+    def forget_event(self, event_id: str) -> None:
+        """Undo record_event, so that the sender's retry of a FAILED event is handled instead of ignored."""
+        with self._sessions.begin() as session:
+            session.execute(delete(WebhookEventRow).where(WebhookEventRow.event_id == event_id))
