@@ -721,9 +721,7 @@ def create_app(
         """The numbers for the front page (a member only counts their own files)."""
         borrowers = visible_borrowers(request)
         ids = visible_ids(request)
-        flagged_documents = sum(
-            1 for b in borrowers for d in store.documents_for(b.borrower_id) if d.needs_review or d.readability != "OK" or d.fields_status in ("needs_review", "failed")
-        )
+        flagged_documents = store.count_flagged_documents(ids)  # one query, not one per borrower (that was slow on a remote database)
         outbox: dict[str, int] = {}
         for item in store.list_outbox():
             if ids is not None and item.borrower_id not in ids:

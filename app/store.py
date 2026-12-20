@@ -286,6 +286,18 @@ class InMemoryBorrowerStore:
                 raise BorrowerNotFoundError(borrower_id)
             return copy.deepcopy(self._documents[borrower_id])
 
+    def count_flagged_documents(self, borrower_ids: set[str] | None = None) -> int:
+        """How many documents need a person's look (not clearly readable, or the AI's values are doubtful).
+        `borrower_ids` limits the count to those files (None = all). One call, so a dashboard needs no loop."""
+        with self._lock:
+            return sum(
+                1
+                for borrower_id, documents in self._documents.items()
+                if borrower_ids is None or borrower_id in borrower_ids
+                for d in documents
+                if d.needs_review or d.readability != "OK" or d.fields_status in ("needs_review", "failed")
+            )
+
     # ---- message drafts (Sprint 8) ----
     def _supersede(self, borrower_id: str) -> None:
         for draft in self._drafts.values():

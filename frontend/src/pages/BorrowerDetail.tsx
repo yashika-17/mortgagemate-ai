@@ -1,6 +1,6 @@
 import { ArrowLeft, Bot, Check, CheckCircle2, Eye, FileText, Mail, Sparkles, Trash2, UploadCloud, Wand2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useSession } from "../session";
 import type { AgentRun, Borrower, Doc, DocText, DocType, Draft, Extraction, OutboxItem, Review } from "../types";
@@ -13,7 +13,9 @@ type Tab = "overview" | "documents" | "messages";
 
 export default function BorrowerDetail() {
   const { borrowerId = "" } = useParams();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [params] = useSearchParams();
+  const wanted = params.get("tab");
+  const [tab, setTab] = useState<Tab>(wanted === "documents" || wanted === "messages" ? wanted : "overview");
   const borrower = useLoad(() => api.get<Borrower>(`/borrowers/${borrowerId}`), [borrowerId]);
   const review = useLoad(() => api.get<Review>(`/borrowers/${borrowerId}/review`), [borrowerId]);
   const docs = useLoad(() => api.get<Doc[]>(`/borrowers/${borrowerId}/documents`), [borrowerId]);

@@ -12,7 +12,7 @@ import copy
 import threading
 import uuid
 
-from sqlalchemy import Engine, delete, select, update
+from sqlalchemy import Engine, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -233,6 +233,21 @@ class SqlBorrowerStore:
         with self._sessions() as session:
             row = self._row(session, borrower_id)
             return [_to_document(d, borrower_id) for d in row.documents]
+
+    def count_flagged_documents(self, borrower_ids: set[str] | None = None) -> int:
+        """Same meaning as the in-memory store, but as ONE counting query (no file bytes are loaded)."""
+        query = (
+            select(func.count())
+            .select_from(DocumentRow)
+            .join(BorrowerRow, DocumentRow.borrower_pk == BorrowerRow.id)
+            .where(or_(DocumentRow.needs_review.is_(True), DocumentRow.readability != "OK", DocumentRow.fields_status.in_(("needs_review", "failed"))))
+        )
+        if borrower_ids is not None:
+            if not borrower_ids:
+                return 0
+            query = query.where(BorrowerRow.borrower_id.in_(borrower_ids))
+        with self._sessions() as session:
+            return session.scalar(query) or 0
 
     # ---- message drafts (Sprint 8) ----
     @staticmethod

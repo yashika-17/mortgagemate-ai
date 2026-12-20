@@ -1,5 +1,6 @@
-import { AlertTriangle, BellRing, FileWarning, Inbox, MailCheck, MailX, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { AlertTriangle, BellRing, FileWarning, Inbox, MailCheck, MailX, UploadCloud, Users } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import UploadPicker from "../UploadPicker";
 import { api, query } from "../api";
 import { useSession } from "../session";
 import type { BorrowerPage, Draft } from "../types";
@@ -21,6 +22,8 @@ export default function DashboardPage() {
   const { user, counts, refreshCounts, isMember } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const navigate = useNavigate();
   const drafts = useLoad(() => api.get<Draft[]>(`/drafts${query({ status: "pending" })}`), []);
   const flagged = useLoad(() => api.get<BorrowerPage>(`/borrowers${query({ needs_review: true, limit: 6 })}`), []);
 
@@ -42,7 +45,8 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title={`${greeting}, ${user?.name.split(" ")[0]}`} subtitle="Here is what needs a person today."
-        actions={counts.reminders_due > 0 ? <Button icon={<BellRing size={16} />} onClick={draftReminders} busy={busy}>Draft {counts.reminders_due} reminder{counts.reminders_due > 1 ? "s" : ""}</Button> : undefined} />
+        actions={<>{counts.reminders_due > 0 && <Button icon={<BellRing size={16} />} onClick={draftReminders} busy={busy}>Draft {counts.reminders_due} reminder{counts.reminders_due > 1 ? "s" : ""}</Button>}<Button variant="primary" icon={<UploadCloud size={16} />} onClick={() => setPicking(true)}>Upload documents</Button></>} />
+      {picking && <UploadPicker onClose={() => setPicking(false)} onAddBorrower={() => navigate("/borrowers")} />}
 
       {isMember && <div style={{ marginBottom: 18 }}><Callout tone="blue" title="You are using a free account">You only see files you create, and nobody else can see yours. Messages you approve appear as previews in “Message previews”. They are never e-mailed.</Callout></div>}
       {testMode && <div style={{ marginBottom: 18 }}><Callout tone="amber" title="Test mode: nothing is really sent">Approved messages are saved as files instead of being emailed. Turn on real email in the settings file (see the README, "Real e-mail").</Callout></div>}

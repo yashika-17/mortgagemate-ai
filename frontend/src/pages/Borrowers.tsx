@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight, Plus, Search, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, UploadCloud, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSession } from "../session";
 import { api, query } from "../api";
 import type { BorrowerPage } from "../types";
+import UploadPicker from "../UploadPicker";
 import { Avatar, Badge, Button, Card, Empty, ErrorBox, Field, Modal, PageHeader, Spinner, useLoad, useToast, errorText } from "../ui";
 import { REQUIRED, money } from "../util";
 
@@ -16,6 +17,7 @@ export default function Borrowers() {
   const [search, setSearch] = useState(text);
   const [offset, setOffset] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const navigate = useNavigate();
 
   // Wait for a pause in typing before asking the server.
@@ -31,7 +33,7 @@ export default function Borrowers() {
 
   return (
     <>
-      <PageHeader title="Borrowers" subtitle="Every loan file, with its documents and messages." actions={<Button variant="primary" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Add borrower</Button>} />
+      <PageHeader title="Borrowers" subtitle="Every loan file, with its documents and messages." actions={<><Button icon={<UploadCloud size={16} />} onClick={() => setUploading(true)}>Upload documents</Button><Button variant="primary" icon={<Plus size={16} />} onClick={() => setAdding(true)}>Add borrower</Button></>} />
       <div className="row wrap" style={{ marginBottom: 16 }}>
         <div className="search grow" style={{ maxWidth: 380 }}>
           <Search size={17} />
@@ -46,7 +48,7 @@ export default function Borrowers() {
 
       <Card className="flush">
         {page.error ? <ErrorBox error={page.error} retry={page.reload} /> : !data ? <Spinner /> : data.items.length === 0 ? (
-          <Empty icon={<Users size={32} />} title="No borrowers found">Try a different search, or add a borrower.</Empty>
+          <Empty icon={<Users size={32} />} title="No borrowers found">Try a different search, or add a borrower. After that you can upload their documents.</Empty>
         ) : (
           <>
             <table>
@@ -73,7 +75,8 @@ export default function Borrowers() {
           </>
         )}
       </Card>
-      {adding && <AddBorrower onClose={() => setAdding(false)} onDone={(id) => navigate(`/borrowers/${id}`)} />}
+      {adding && <AddBorrower onClose={() => setAdding(false)} onDone={(id) => navigate(`/borrowers/${id}?tab=documents`)} />}
+      {uploading && <UploadPicker onClose={() => setUploading(false)} onAddBorrower={() => { setUploading(false); setAdding(true); }} />}
     </>
   );
 }
