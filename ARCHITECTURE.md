@@ -62,4 +62,7 @@ mortgagemate-ai/
 | 2026-12-04 | Git with one branch per sprint | Isolates each sprint's work; mirrors real team workflow | Committing directly to `main` |
 | 2026-12-20 | Policy index in memory, not pgvector | 53 sections are searched in well under a second and rebuilt at start-up; a vector database would add a server extension for no gain | pgvector, once there are many thousands of sections or they change while running |
 | 2026-12-20 | Local LSA embeddings | No download, key or data leaving the machine; repeatable in CI. Any object with `embed(texts)` can replace it | A neural model (local or hosted): better with unseen wording, but must prove it on `app.eval_policy` |
+| 2026-12-20 | The agent's path is fixed (LangGraph edges in Python); the AI only fills two boxes | Predictable, testable, and the AI cannot skip a check or invent a step | Letting the model choose tools and order: more flexible, much harder to trust here |
+| 2026-12-20 | Human approval is a database row, not a paused LangGraph run | Survives restarts, can be listed as a queue, and one SQL UPDATE guarantees a single decision | LangGraph `interrupt` with a checkpoint database: a second place to store state |
+| 2026-12-20 | Gaps name their policy section directly instead of searching | The right page is already known; searching could only add mistakes | RAG search, which stays for free questions |
 | 2026-12-20 | Policies are Markdown files in Git | Every rule change is reviewed and has a history | Database table with an editing screen |

@@ -70,12 +70,21 @@
 - Seen in a real answer: a harmless but unsupported addition ("such as a marriage certificate") beside a genuine quote. The checks cannot catch that.
 - Not verified: the Claude provider against the live API (no Claude API key).
 
+### Sprint 8: workflow agent with human approval (done, 2026-12-20)
+- LangGraph workflow: read new documents -> find gaps -> look up policy -> write message -> check -> (one retry, then our fixed wording) -> save draft. The path and all checks are Python; the AI only reads fields and chooses words.
+- A person approves (optionally edited), or rejects with a reason. A draft is decided once, also when ten people click at the same moment. A draft is refused if the file changed since it was written. A new run replaces the old pending draft.
+- The AI never receives the borrower's name, income or staff notes. LangSmith tracing is forced off.
+- Real model (`openai/gpt-oss-120b` on Groq, made-up borrowers): first round 20 of 20 messages passed the checks, but reading them found two real problems (an internal limit revealed, a deadline changed). Both fixed. One new check was then too strict and forced our fixed wording in 6 of 20; after correcting it, the 10 income cases were run again: 9 passed first time, 1 on the second try. The full set of 20 was not repeated after that last fix.
+- Live check with a database: upload, run, server restart, approve (200), approve again (409).
+- Not done on purpose: sending (Sprint 9), logins for reviewers (Sprint 10).
+
 ## Current sprint
-**Sprint 8: LangGraph agent** (not started)
+**Sprint 9: integrations and automation** (not started)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
 - [ ] Comprehension question (Sprint 7): the model's quote is real and from the right section. Why do we still compare the numbers?
+- [ ] Comprehension question (Sprint 8): why is the AI not told the borrower's name, when the message clearly needs it?
 - [x] Run `app.eval_extraction` and `app.eval_policy --ask-model` with a real model (done with Groq, see Sprint 7).
 
 ## Concepts learned (verified)
@@ -89,6 +98,7 @@
 ## Tests executed
 Sprint 0: environment checks only.
 Sprint 3: 838 passed; real server checked with curl.
+Sprint 8: 1,919 passed locally (92 new; PostgreSQL and the real-model test skipped); real Groq model and a live server with a restart checked separately.
 Sprint 7: 1,827 passed locally (231 new; PostgreSQL and the real-model test skipped); real Groq model checked separately, including on a live server.
 Sprint 6.5: 1,596 passed locally (real Tesseract; PostgreSQL and the real-model test skipped).
 Sprint 6: 1,308 passed locally (fake LLM only; no real-model call).
@@ -101,4 +111,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 8 (LangGraph agent: check documents, find gaps, draft a follow-up, wait for human approval). It can use the policy search to explain each request.
+Sprint 9 (send approved messages to a safe test inbox, reminders, background jobs, retries, never sending twice). Borrowers need an email address field first.

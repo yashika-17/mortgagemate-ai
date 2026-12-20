@@ -12,14 +12,23 @@ import copy
 import threading
 import uuid
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from app.documents import DocumentAnalysis
 from app.models import Borrower
-from app.orm import BorrowerRow, DocumentRow
-from app.store import BorrowerNotFoundError, DocumentNotFoundError, DuplicateBorrowerError, StoredDocument
+from app.orm import BorrowerRow, DocumentRow, DraftRow
+from app.store import (
+    BorrowerNotFoundError,
+    DocumentNotFoundError,
+    DraftNotFoundError,
+    DraftNotPendingError,
+    DuplicateBorrowerError,
+    MessageDraft,
+    StoredDocument,
+    utc_now,
+)
 
 
 def _to_borrower(row: BorrowerRow) -> Borrower:
@@ -68,6 +77,18 @@ def _to_document(row: DocumentRow, borrower_id: str) -> StoredDocument:
         readability=row.readability,
         quality=copy.deepcopy(row.quality),
     )
+
+
+# The columns a draft has in both worlds (the borrower is linked differently in the database).
+DRAFT_COLUMNS = (
+    "draft_id", "status", "subject", "body", "original_body", "written_by", "gaps", "staff_notes",
+    "created_at", "decided_by", "decided_at", "decision_reason",
+)  # fmt: skip
+
+
+def _to_draft(row: DraftRow) -> MessageDraft:
+    values = {name: copy.deepcopy(getattr(row, name)) for name in DRAFT_COLUMNS}
+    return MessageDraft(borrower_id=row.borrower.borrower_id, **values)
 
 
 class SqlBorrowerStore:
@@ -182,3 +203,56 @@ class SqlBorrowerStore:
         with self._sessions() as session:
             row = self._row(session, borrower_id)
             return [_to_document(d, borrower_id) for d in row.documents]
+
+    # ---- message drafts (Sprint 8) ----
+    @staticmethod
+    def _supersede(session, row: BorrowerRow) -> None:
+        session.execute(
+            update(DraftRow).where(DraftRow.borrower_pk == row.id, DraftRow.status == "pending").values(status="superseded")
+        )
+
+    def save_draft(self, draft: MessageDraft) -> MessageDraft:
+        """Store a new pending draft. An older pending one for the same borrower becomes "superseded"."""
+        with self._document_lock, self._sessions.begin() as session:
+            row = self._row(session, draft.borrower_id, lock=True)
+            self._supersede(session, row)
+            values = {name: copy.deepcopy(getattr(draft, name)) for name in DRAFT_COLUMNS}
+            session.add(DraftRow(borrower_pk=row.id, **values))
+        return copy.deepcopy(draft)
+
+    def supersede_drafts(self, borrower_id: str) -> None:
+        """Retire the pending draft: the file no longer needs a message."""
+        with self._document_lock, self._sessions.begin() as session:
+            self._supersede(session, self._row(session, borrower_id, lock=True))
+
+    def get_draft(self, draft_id: str) -> MessageDraft:
+        with self._sessions() as session:
+            row = session.scalar(select(DraftRow).where(DraftRow.draft_id == draft_id))
+            if row is None:
+                raise DraftNotFoundError(draft_id)
+            return _to_draft(row)
+
+    def list_drafts(self, status: str | None = None, borrower_id: str | None = None) -> list[MessageDraft]:
+        query = select(DraftRow).join(BorrowerRow).order_by(DraftRow.id)
+        if status is not None:
+            query = query.where(DraftRow.status == status)
+        if borrower_id is not None:
+            query = query.where(BorrowerRow.borrower_id == borrower_id)
+        with self._sessions() as session:
+            return [_to_draft(row) for row in session.scalars(query)]
+
+    def decide_draft(self, draft_id: str, status: str, decided_by: str, reason: str = "", body: str | None = None) -> MessageDraft:
+        """Approve or reject a draft, but only if it is still pending: two clicks can never both win."""
+        values = {"status": status, "decided_by": decided_by, "decision_reason": reason, "decided_at": utc_now()}
+        if body is not None:
+            values["body"] = body
+        with self._sessions.begin() as session:
+            # One UPDATE that also checks "still pending". The database runs it as a single step, so of
+            # two simultaneous decisions exactly one changes a row and the other changes none.
+            changed = session.execute(
+                update(DraftRow).where(DraftRow.draft_id == draft_id, DraftRow.status == "pending").values(**values)
+            ).rowcount
+        draft = self.get_draft(draft_id)  # raises DraftNotFoundError for an unknown id
+        if not changed:
+            raise DraftNotPendingError(draft.status)
+        return draft

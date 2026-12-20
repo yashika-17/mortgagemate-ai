@@ -40,6 +40,13 @@ Model answers are added only after I have attempted each question myself.
 5. Which wrong answers can the citation checks catch, and which can they not?
 6. Why is there no vector database here? At what point would you add one?
 
+## Sprint 8 (workflow agent)
+1. Is this an "agent" or a workflow? Who decides the next step, and why did we choose that?
+2. Why is human approval stored in our database instead of a paused graph?
+3. How do we stop two reviewers from approving and rejecting the same draft at the same moment?
+4. How does the design keep a high debt ratio out of the borrower's message?
+5. All 20 messages passed the automatic checks, but two kinds of mistakes were found by reading. What does that teach you?
+
 ## My answers
 
 ### Sprint 0 Fundamentals (attempted 2026-12-15, reviewed)

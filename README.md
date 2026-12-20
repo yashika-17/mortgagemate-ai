@@ -14,7 +14,7 @@ human-in-the-loop workflow agent.
 
 ## Status
 
-Built in 12 sprints. Sprints 0-7 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
+Built in 12 sprints. Sprints 0-8 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 | Sprint | What it added | State |
 |--------|---------------|-------|
@@ -27,7 +27,8 @@ Built in 12 sprints. Sprints 0-7 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 | 6 | LLM structured extraction: the model returns fields with confidence and quotes, and Python checks every value (grounding, types, cross-field sanity) before trusting it; answer-key evaluation | done |
 | 6.5 | Real-world robustness: redaction before any LLM call (LLM off by default), picture quality checks and cleaning, two-reading agreement, OK / NEEDS_REVIEW / UNREADABLE for every document, a damage generator, an evaluation report counting "confident but wrong" (zero), a git-ignored `data/real/` folder, document deletion | done |
 | 7 | Policy Q&A (RAG): 9 fictional policies, hybrid search (BM25 + small local embeddings), answers whose every citation is checked by Python, "not found" instead of guessing, held-out retrieval evaluation | done |
-| 8-11 | LangGraph agent, integrations, production hardening, React dashboard | planned |
+| 8 | Workflow agent (LangGraph): reads new documents, finds gaps, looks up the policy, drafts ONE message to the borrower, checks it, and waits for a person to approve, edit or reject | done |
+| 9-11 | integrations, production hardening, React dashboard | planned |
 
 ## What works today
 
@@ -37,6 +38,7 @@ Built in 12 sprints. Sprints 0-7 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 - An LLM can read a stored document into fields (`POST /borrowers/{id}/documents/{doc_id}/extract`). Every value must be backed by a quote that really appears in the document, or it is withheld and the file is flagged. Off unless model credentials are set.
 - Every document ends as OK, NEEDS_REVIEW or UNREADABLE with a plain reason ("image too blurry, please re-photograph in good light"). Photos are measured, cleaned and read twice; the two readings must agree. Sensitive numbers are redacted before any text could go to a model.
 - Staff can ask policy questions (`POST /policy/ask`). The right policy sections are found locally; if the AI model is on, it writes an answer where every sentence needs a real quote from a real section, or it is removed. Requests to approve or deny a loan are refused in code. Outdated policies are never searched.
+- One call checks a whole loan file (`POST /borrowers/{id}/agent/run`) and leaves a draft message in a to-do list (`GET /drafts?status=pending`). A person approves (with or without edits) or rejects it. Nothing is sent yet: sending comes in Sprint 9. The AI never sees the borrower's name or income, and findings such as a high debt ratio go to staff only.
 - Data can be stored in a database (SQLite or PostgreSQL) with versioned migrations, so it survives restarts.
 - Over 1,100 automated tests, run on every push by GitHub Actions, including against a real PostgreSQL server.
 
@@ -65,6 +67,7 @@ GROQ_API_KEY=...
 ```powershell
 python -m app.eval_extraction          # grades field reading against the answer key
 python -m app.eval_policy --ask-model  # grades cited policy answers
+python -m app.eval_agent               # how often the AI's message passes our checks
 ```
 
 Measured once with a real model (`openai/gpt-oss-120b` on Groq, 2026-12-20, synthetic data only): 22 of 22 fields correct on the
@@ -117,6 +120,9 @@ No real photograph has been tested. Real phone photos will fail in ways the gene
   on this small library. The embeddings are LSA, learned only from our own pages: they do not know that "Spanish" is a language.
 - **A correct quote does not prove a correct sentence.** The checks catch invented sections, quotes and numbers, not a twisted meaning
   or a small addition. Seen with a real model: it wrote "such as a marriage certificate" next to a genuine quote that never says so.
+- **The message checks are rules, not understanding.** They check numbers, required words and forbidden words. A message can pass and still
+  read badly or bend a meaning, which is why a person must approve it. Reading 20 real messages by eye found two problems the checks had missed.
+- **No login yet.** The reviewer's name on an approval is whatever the caller types. Real identities come with Sprint 10.
 - **One real model, one run, small clean samples.** Groq's gpt-oss-120b was tested; Claude is supported in code but has never been called
   (no Claude API key). Model answers on damaged or real documents have not been measured.
 - The upload endpoint accepts only PDF, PNG or JPEG whose first bytes match their label (415 otherwise). The pipeline itself also copes with mislabelled files.

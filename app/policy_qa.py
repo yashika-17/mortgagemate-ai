@@ -132,8 +132,8 @@ def build_prompt(question: str, hits: list[Hit]) -> str:
 
 # --------------------------------------------------------------------------- the checks
 def _squash(text: str) -> str:
-    """Same text whatever the capitals, line breaks or curly quotes."""
-    text = text.lower().translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\""))
+    """Same text whatever the capitals, line breaks, curly quotes or look-alike hyphens."""
+    text = text.lower().translate(str.maketrans("\u2018\u2019\u201c\u201d\u2010\u2011", "''\"\"--"))
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -144,7 +144,7 @@ NUMBER_WORDS = {
 }  # "one" is left out: it is usually not a number ("the latest one")
 
 
-def _numbers(text: str) -> set[float]:
+def numbers_in(text: str) -> set[float]:
     digits = re.findall(r"\d+(?:\.\d+)?", text.replace(",", ""))
     spelled = [NUMBER_WORDS[word] for word in re.findall(r"[a-z]+", text.lower()) if word in NUMBER_WORDS]
     return {float(number) for number in digits + spelled}
@@ -162,7 +162,7 @@ def check_statement(statement: ModelStatement, hits: list[Hit]) -> str | None:
         return f"a statement citing {chunk.chunk_id} had no usable quote"
     if quote not in _squash(chunk.text):
         return f"a quote could not be found in {chunk.chunk_id}"
-    if not _numbers(statement.text) <= _numbers(statement.quote):  # "<=" on sets means "all contained in"
+    if not numbers_in(statement.text) <= numbers_in(statement.quote):  # "<=" on sets means "all contained in"
         return f"a statement citing {chunk.chunk_id} used a number that is not in its quote"
     return None
 

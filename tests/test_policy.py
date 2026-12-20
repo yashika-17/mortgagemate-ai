@@ -19,7 +19,7 @@ from app.policy_index import (
     split_long,
     words,
 )
-from app.policy_qa import SYSTEM_PROMPT, _numbers, answer_question, build_prompt
+from app.policy_qa import SYSTEM_PROMPT, numbers_in, answer_question, build_prompt
 from app.redaction import count_sensitive
 from app.rules import DTI_REVIEW_THRESHOLD, is_income_consistent
 from app.sample_data import REQUIRED_DOCUMENTS
@@ -244,7 +244,7 @@ def test_quotes_may_differ_in_capitals_spacing_and_curly_marks():
     [("43%", {43}), ("$1,200.50 twice", {1200.5}), ("two of 3", {2, 3}), ("the latest one", set()), ("", set())],
 )
 def test_numbers(text, expected):
-    assert _numbers(text) == expected
+    assert numbers_in(text) == expected
 
 
 @pytest.mark.parametrize("raw", ["not json", "[]", "{}", "null", '{"answerable": true}', '{"answerable": true, "statements": [{}]}'])

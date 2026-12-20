@@ -17,6 +17,7 @@ Every code block marked "From `file`" is copied from the real file.
 5. [The code, file by file](#5-the-code-file-by-file)
    - [5b. Sprint 6.5: robustness to real-world documents](#5b-sprint-65-robustness-to-real-world-documents)
    - [5c. Sprint 7: policy questions (RAG)](#5c-sprint-7-policy-questions-rag)
+   - [5d. Sprint 8: the workflow agent](#5d-sprint-8-the-workflow-agent)
 6. [The tests, explained](#6-the-tests-explained)
 7. [The supporting files](#7-the-supporting-files)
 8. [How the rest of the project plugs in](#8-how-the-rest-of-the-project-plugs-in)
@@ -1059,6 +1060,45 @@ know that "Spanish" is a language). A neural embedding model could help; the sam
 
 ---
 
+## 5d. Sprint 8: the workflow agent
+
+Until now a person had to press every button: read the document, check the rules, look up the policy, write an email. The
+**agent** does that round in one go and puts a finished draft on someone's desk.
+
+### 1. The path: `app/agent.py`
+```
+read documents -> find gaps -> look up policy -> write message -> check -> save draft -> (a person decides)
+                      |                              ^              |
+                      v                              |-- try once more if a check fails
+                nothing to ask: stop
+```
+**LangGraph** is the library that runs this picture. Each box is a *node*: a normal Python function. All nodes share one
+notebook, the *state*: each reads it and adds something. Each arrow is an *edge*, and at a fork a small function picks the way.
+The AI does not choose the path. It works inside two boxes: reading documents, and choosing words.
+
+### 2. What is missing: `app/gaps.py`
+Plain Python makes two separate lists. **Gaps** are requests for the borrower (missing, unreadable or expired papers, an income
+difference). **Staff notes** are for staff only (a high debt ratio, a suspicious-looking document). The message writer never
+receives the staff notes, so they cannot leak into a message.
+
+### 3. Writing and checking: `app/borrower_message.py`
+- The AI gets the requests and the policy text. It does **not** get the name or income; Python adds "Dear Daniel Ortiz" at the end.
+- `check_parts` checks that every request is there once, numbers come from the request or policy, and words such as "approved" or "guaranteed" are absent.
+- If a check fails, the AI is told why and tries once more. If that fails too, or the AI is off, `template_parts` supplies our own
+  wording. So there is always a correct message, with or without AI.
+
+A lesson from the first real run: all 20 messages passed the checks, yet reading them showed the AI telling borrowers our
+internal 10% limit, and changing "before your application date" into "within the last 30 days". Passing checks only means
+the things you thought of are fine. We fixed both, and added a test for each.
+
+### 4. The person decides: the `/drafts` endpoints
+A draft is saved as **pending**. A person can **approve** it (with edits if they like; the original is kept), or **reject** it with a
+reason. Three protections: it can only be decided once, even if two people click together; it cannot be approved if the file
+changed in the meantime (perhaps the W-2 has just arrived); and nobody, not even a person, can approve a text that promises a loan.
+Nothing is sent yet. That is Sprint 9.
+
+---
+
 ## 6. The tests, explained
 
 1,127 tests exist; 1,126 run locally and 1 is skipped on purpose.
@@ -1174,7 +1214,7 @@ Each future sprint connects to something that already exists.
 | 5 | **PDF text + OCR + classifier**: reads a document image, produces text, decides "this is a pay stub" | The upload endpoint already accepts files and stores them (`add_document`). OCR will read `StoredDocument.content`. |
 | 6 | **AI extraction**: turns OCR text into fields like income, employer | Its output is built into a **`Borrower`**, so the same validation (5.3) checks the AI's work. AI output is never trusted without that. |
 | 7 | **RAG**: answers questions from policy documents, with citations | Done: see part 5c. It reuses the LLM wrapper and the redaction step. |
-| 8 | **Agent (LangGraph)**: check file -> find gaps -> draft a follow-up -> **wait for human approval** | It calls `review_flags` / the review endpoint as its "tools". The human approval step enforces project rule 2. |
+| 8 | **Agent (LangGraph)**: check file -> find gaps -> draft a follow-up -> **wait for human approval** | Done: see part 5d. It reuses the rules, the extraction and the policies. The human approval step enforces project rule 2. |
 | 9 | Background jobs, webhooks, retries | Run work without making the web request wait. |
 | 10 | Logging, monitoring, security, Docker | Wraps what exists. |
 | 11 | React dashboard, final polish | Calls the same API. |

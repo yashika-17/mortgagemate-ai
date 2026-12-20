@@ -15,10 +15,15 @@ code like 200 = ok, 404 = not found, 422 = bad data, plus data).
 """
 
 import os
+from dataclasses import asdict
+from datetime import date
+from functools import lru_cache
 
 from fastapi.concurrency import run_in_threadpool
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 
+from app.agent import build_agent, is_out_of_date, run_agent
+from app.borrower_message import wording_problems
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
 from app.field_extraction import build_request_preview, extract_fields
@@ -31,21 +36,34 @@ from app.portfolio import review_flags, summarize
 from app.rules import calculate_dti, find_missing_documents
 from app.sample_data import REQUIRED_DOCUMENTS
 from app.schemas import (
+    AgentRunOut,
+    ApproveIn,
     BorrowerIn,
     BorrowerOut,
     BorrowerPage,
     DocType,
     DocumentOut,
     DocumentTextOut,
+    DraftOut,
+    DraftStatus,
     ExtractionOut,
     PassageOut,
     PolicyAnswerOut,
     PolicyOut,
     QuestionIn,
+    RejectIn,
     ReviewOut,
     SummaryOut,
 )
-from app.store import BorrowerNotFoundError, DocumentNotFoundError, DuplicateBorrowerError, InMemoryBorrowerStore
+from app.store import (
+    BorrowerNotFoundError,
+    DocumentNotFoundError,
+    DraftNotFoundError,
+    DraftNotPendingError,
+    DuplicateBorrowerError,
+    InMemoryBorrowerStore,
+    MessageDraft,
+)
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -82,7 +100,7 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
 
     app = FastAPI(
         title="MortgageMate AI",
-        version="0.7.0",
+        version="0.8.0",
         description="Synthetic data only. Flags files for human review; never decides a loan.",
     )
 
@@ -282,6 +300,56 @@ def create_app(seed: bool = False, store=None, ocr=tesseract_ocr, llm=None) -> F
             "reasons": answer.reasons,
             "model": answer.model,
         }
+
+    # ---- the workflow agent: checks a file, drafts a message, and waits for a person ------
+    @lru_cache(maxsize=1)  # build the graph on first use, then reuse it
+    def agent():
+        return build_agent(store, default_index(), llm)
+
+    def find_draft(draft_id: str) -> MessageDraft:
+        try:
+            return store.get_draft(draft_id)
+        except DraftNotFoundError:
+            raise HTTPException(status_code=404, detail=f"draft {draft_id} not found") from None
+
+    def decide(draft_id: str, *args, **kwargs) -> dict:
+        try:
+            return asdict(store.decide_draft(draft_id, *args, **kwargs))
+        except DraftNotPendingError as error:
+            raise HTTPException(status_code=409, detail=f"this draft is already {error}") from None
+
+    @app.post("/borrowers/{borrower_id}/agent/run", response_model=AgentRunOut)
+    def run_workflow(borrower_id: str) -> dict:
+        """Check the file and, if something is missing, draft ONE message. Sends nothing."""
+        find_borrower(borrower_id)
+        return asdict(run_agent(agent(), borrower_id))
+
+    @app.get("/drafts", response_model=list[DraftOut])
+    def list_drafts(status: DraftStatus | None = None, borrower_id: str | None = None) -> list[dict]:
+        """The to-do list for staff: /drafts?status=pending"""
+        return [asdict(draft) for draft in store.list_drafts(status, borrower_id)]
+
+    @app.get("/drafts/{draft_id}", response_model=DraftOut)
+    def get_draft(draft_id: str) -> dict:
+        return asdict(find_draft(draft_id))
+
+    @app.post("/drafts/{draft_id}/approve", response_model=DraftOut)
+    def approve_draft(draft_id: str, payload: ApproveIn) -> dict:
+        """A person agrees to this message, with or without edits. The exact text they saw is what is stored."""
+        draft = find_draft(draft_id)
+        if draft.status == "pending" and is_out_of_date(draft, store, date.today()):
+            raise HTTPException(status_code=409, detail="the file has changed since this draft was written; run the agent again")
+        if payload.edited_body is not None:
+            # People can slip too: the "never promise an outcome" rule (COM-4) applies to everyone.
+            problems = wording_problems(payload.edited_body)
+            if problems:
+                raise HTTPException(status_code=422, detail=f"the edited message cannot be used: {'; '.join(problems)}")
+        return decide(draft_id, "approved", payload.reviewer, body=payload.edited_body)
+
+    @app.post("/drafts/{draft_id}/reject", response_model=DraftOut)
+    def reject_draft(draft_id: str, payload: RejectIn) -> dict:
+        find_draft(draft_id)
+        return decide(draft_id, "rejected", payload.reviewer, payload.reason)
 
     @app.get("/summary", response_model=SummaryOut)
     def get_summary() -> dict:

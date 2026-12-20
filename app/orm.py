@@ -4,10 +4,10 @@ Each class below is ONE table. Each `mapped_column` is one column. SQLAlchemy us
 these descriptions to read and write rows, and Alembic (see /alembic) uses them to
 write the migration scripts that create the tables.
 
-Two tables:
+Three tables:
 
-    borrowers  1 ---- * documents
-    one borrower has many uploaded files; each file belongs to exactly one borrower.
+    borrowers  1 ---- * documents        one borrower has many uploaded files
+    borrowers  1 ---- * message_drafts   and many messages the agent drafted for them
 """
 
 from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, LargeBinary, Text
@@ -41,6 +41,9 @@ class BorrowerRow(Base):
 
     documents: Mapped[list["DocumentRow"]] = relationship(
         back_populates="borrower", cascade="all, delete-orphan", order_by="DocumentRow.id"
+    )
+    drafts: Mapped[list["DraftRow"]] = relationship(
+        back_populates="borrower", cascade="all, delete-orphan", order_by="DraftRow.id"
     )
 
 
@@ -82,3 +85,28 @@ class DocumentRow(Base):
     quality: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
 
     borrower: Mapped[BorrowerRow] = relationship(back_populates="documents")
+
+
+class DraftRow(Base):
+    """A message the agent wrote, waiting for (or after) a person's decision (Sprint 8)."""
+
+    __tablename__ = "message_drafts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    draft_id: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    borrower_pk: Mapped[int] = mapped_column(
+        ForeignKey("borrowers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    original_body: Mapped[str] = mapped_column(Text, nullable=False)
+    written_by: Mapped[str] = mapped_column(Text, nullable=False)
+    gaps: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    staff_notes: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_by: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    decided_at: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    decision_reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+    borrower: Mapped[BorrowerRow] = relationship(back_populates="drafts")

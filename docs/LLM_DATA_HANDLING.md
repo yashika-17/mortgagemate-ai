@@ -62,6 +62,17 @@ if anything sensitive-looking is still present.
 **Recommendation:** use real documents with the LLM switched off. Classification, OCR and quality
 checks all run locally and send nothing anywhere.
 
+## The workflow agent (Sprint 8)
+
+When the LLM is on, `POST /borrowers/{id}/agent/run` can send two kinds of request:
+
+1. **Reading documents**: for each readable document nobody has read yet (at most 8 per run), exactly the extraction request
+   described above. So running the agent sends redacted document text.
+2. **Writing the message**: only the list of requests ("please upload your W-2 forms ...") and the policy text behind them.
+   **Not** the borrower's name, id, income, debts, documents, or the staff notes. Python adds the name afterwards.
+
+LangGraph's optional reporting to LangSmith (an outside service) is switched off in code for every run.
+
 ## Policy questions (Sprint 7)
 
 When the LLM is on, `POST /policy/ask` sends one request per question, containing only:

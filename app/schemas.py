@@ -153,6 +153,58 @@ class ReviewOut(BaseModel):
     note: str = "Flags only. A human makes every lending decision."
 
 
+class GapOut(BaseModel):
+    """One thing the borrower is asked for, and the policy section behind it."""
+
+    code: str
+    section_id: str
+    ask: str
+
+
+class DraftOut(BaseModel):
+    """A message waiting for (or after) a person's decision."""
+
+    draft_id: str
+    borrower_id: str
+    status: str             # "pending", "approved", "rejected" or "superseded"
+    subject: str
+    body: str
+    original_body: str      # what the agent wrote, before any edit by a person
+    written_by: str         # the model's name, or "template"
+    gaps: list[GapOut]
+    staff_notes: list[str]  # for staff only: never part of the message
+    created_at: str
+    decided_by: str
+    decided_at: str
+    decision_reason: str
+    note: str = "Nothing has been sent. Sending approved messages is added in Sprint 9."
+
+
+class AgentRunOut(BaseModel):
+    status: str             # "draft_waiting" or "nothing_to_ask"
+    steps: list[str]
+    gaps: list[GapOut]
+    staff_notes: list[str]
+    draft: DraftOut | None
+
+
+DraftStatus = Literal["pending", "approved", "rejected", "superseded"]
+
+
+class ApproveIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reviewer: str = Field(min_length=1, max_length=100)
+    edited_body: str | None = Field(None, min_length=1, max_length=4000)  # leave out to approve as written
+
+
+class RejectIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reviewer: str = Field(min_length=1, max_length=100)
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class SummaryOut(BaseModel):
     total: int
     ready: int

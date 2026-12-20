@@ -2,6 +2,16 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 8
+### Added
+- `app/gaps.py` (what to ask the borrower, what only staff should see), `app/borrower_message.py` (writing and checking the message), `app/agent.py` (the LangGraph workflow), `app/eval_agent.py`.
+- Message drafts in both stores and migration 0005 (`message_drafts`): pending, approved, rejected, superseded.
+- Endpoints: `POST /borrowers/{id}/agent/run`, `GET /drafts`, `GET /drafts/{id}`, `POST /drafts/{id}/approve`, `POST /drafts/{id}/reject`.
+- `langgraph` pinned. Tests: `tests/test_agent.py`.
+### Fixed during the sprint (found by reading real AI messages)
+- The AI told borrowers our internal 10% income limit; internal rules are no longer shown to it.
+- "Within the last 30 days" replaced the policy's "before your application date"; the request must now name the application date.
+
 ## Sprint 7
 ### Added
 - `data/policies/`: 9 fictional policies (53 searchable sections) plus one superseded version; `data/policy_questions.json`: 68 questions with an answer key, split into dev and test halves.

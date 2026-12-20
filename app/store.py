@@ -13,6 +13,7 @@ import copy
 import threading
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 from app.documents import DocumentAnalysis
 from app.models import Borrower
@@ -28,6 +29,42 @@ class BorrowerNotFoundError(Exception):
 
 class DocumentNotFoundError(Exception):
     """This borrower has no document with this id."""
+
+
+class DraftNotFoundError(Exception):
+    """No message draft has this id."""
+
+
+class DraftNotPendingError(Exception):
+    """This draft was already approved, rejected or replaced, so it cannot be decided again."""
+
+
+def utc_now() -> str:
+    """The current time as text, in UTC ("2026-12-20T15:04:05+00:00"), the same on every database."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+@dataclass
+class MessageDraft:
+    """A message the agent wrote for a borrower (Sprint 8). Nothing is sent while it is "pending".
+
+    status:  pending -> approved | rejected   decided by a person, exactly once
+             pending -> superseded            the agent ran again, so this one is out of date
+    """
+
+    borrower_id: str
+    subject: str
+    body: str                  # what will be sent if approved (a person may have edited it)
+    original_body: str         # what the agent wrote, kept so edits stay visible
+    written_by: str            # the model's name, or "template"
+    gaps: list[dict]           # what the message asks for, and the policy section behind each item
+    staff_notes: list[str] = field(default_factory=list)  # for staff only, never in the message
+    draft_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    status: str = "pending"
+    created_at: str = field(default_factory=utc_now)
+    decided_by: str = ""
+    decided_at: str = ""
+    decision_reason: str = ""
 
 
 @dataclass
@@ -66,6 +103,7 @@ class InMemoryBorrowerStore:
     def __init__(self) -> None:
         self._borrowers: dict[str, Borrower] = {}
         self._documents: dict[str, list[StoredDocument]] = {}
+        self._drafts: dict[str, MessageDraft] = {}  # draft id -> draft, oldest first
         # Web servers handle several requests at once. Without a lock, two requests could
         # both see "id is free" and both insert it. The lock lets one at a time through.
         self._lock = threading.Lock()
@@ -175,6 +213,54 @@ class InMemoryBorrowerStore:
             if borrower_id not in self._borrowers:
                 raise BorrowerNotFoundError(borrower_id)
             return copy.deepcopy(self._documents[borrower_id])
+
+    # ---- message drafts (Sprint 8) ----
+    def _supersede(self, borrower_id: str) -> None:
+        for draft in self._drafts.values():
+            if draft.borrower_id == borrower_id and draft.status == "pending":
+                draft.status = "superseded"
+
+    def save_draft(self, draft: MessageDraft) -> MessageDraft:
+        """Store a new pending draft. An older pending one for the same borrower becomes "superseded"."""
+        with self._lock:
+            if draft.borrower_id not in self._borrowers:
+                raise BorrowerNotFoundError(draft.borrower_id)
+            self._supersede(draft.borrower_id)
+            self._drafts[draft.draft_id] = copy.deepcopy(draft)
+            return copy.deepcopy(draft)
+
+    def supersede_drafts(self, borrower_id: str) -> None:
+        """Retire the pending draft: the file no longer needs a message."""
+        with self._lock:
+            self._supersede(borrower_id)
+
+    def get_draft(self, draft_id: str) -> MessageDraft:
+        with self._lock:
+            if draft_id not in self._drafts:
+                raise DraftNotFoundError(draft_id)
+            return copy.deepcopy(self._drafts[draft_id])
+
+    def list_drafts(self, status: str | None = None, borrower_id: str | None = None) -> list[MessageDraft]:
+        with self._lock:
+            return [
+                copy.deepcopy(draft)
+                for draft in self._drafts.values()
+                if status in (None, draft.status) and borrower_id in (None, draft.borrower_id)
+            ]
+
+    def decide_draft(self, draft_id: str, status: str, decided_by: str, reason: str = "", body: str | None = None) -> MessageDraft:
+        """Approve or reject a draft, but only if it is still pending: two clicks can never both win."""
+        with self._lock:
+            draft = self._drafts.get(draft_id)
+            if draft is None:
+                raise DraftNotFoundError(draft_id)
+            if draft.status != "pending":
+                raise DraftNotPendingError(draft.status)
+            draft.status, draft.decided_by, draft.decision_reason = status, decided_by, reason
+            draft.decided_at = utc_now()
+            if body is not None:
+                draft.body = body
+            return copy.deepcopy(draft)
 
 
 # Older name, kept so any earlier code that says `BorrowerStore` still works.
