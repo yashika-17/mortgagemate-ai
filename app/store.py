@@ -47,6 +47,14 @@ class OutboxItemNotRetryableError(Exception):
     """Only a "failed" or "uncertain" item can be put back in the queue by hand."""
 
 
+class DuplicateUserError(Exception):
+    """A staff member with this e-mail address already exists."""
+
+
+class UserNotFoundError(Exception):
+    """No staff member has this id."""
+
+
 def utc_now() -> str:
     """The current time as text, in UTC ("2026-12-20T15:04:05+00:00"), the same on every database."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -102,6 +110,32 @@ class OutboxItem:
 
 
 @dataclass
+class StaffUser:
+    """A person who may log in (Sprint 10). role: "reviewer" (checks files, approves messages) or "admin" (also manages people)."""
+
+    email: str
+    name: str
+    role: str
+    password_hash: str
+    user_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    active: bool = True
+    failed_logins: int = 0
+    locked_until: str = ""
+    created_at: str = field(default_factory=utc_now)
+
+
+@dataclass
+class StaffSession:
+    token_hash: str
+    user_id: str
+    expires_at: str
+    created_at: str = field(default_factory=utc_now)
+
+
+USER_FIELDS_THAT_CAN_CHANGE = {"name", "role", "password_hash", "active", "failed_logins", "locked_until"}
+
+
+@dataclass
 class StoredDocument:
     """One uploaded file plus facts about it. `content` is the raw file bytes."""
 
@@ -140,6 +174,8 @@ class InMemoryBorrowerStore:
         self._drafts: dict[str, MessageDraft] = {}  # draft id -> draft, oldest first
         self._outbox: dict[str, OutboxItem] = {}    # outbox id -> item, oldest first
         self._events: set[str] = set()              # webhook event ids already handled
+        self._users: dict[str, StaffUser] = {}      # user id -> user
+        self._sessions: dict[str, StaffSession] = {}  # token hash -> session
         # Web servers handle several requests at once. Without a lock, two requests could
         # both see "id is free" and both insert it. The lock lets one at a time through.
         self._lock = threading.Lock()
@@ -386,6 +422,72 @@ class InMemoryBorrowerStore:
         """Undo record_event, so that the sender's retry of a FAILED event is handled instead of ignored."""
         with self._lock:
             self._events.discard(event_id)
+
+    # ---- staff accounts and sessions (Sprint 10) ----
+    def add_user(self, user: StaffUser) -> StaffUser:
+        with self._lock:
+            if any(u.email == user.email for u in self._users.values()):
+                raise DuplicateUserError(user.email)
+            self._users[user.user_id] = copy.deepcopy(user)
+            return copy.deepcopy(user)
+
+    def get_user(self, user_id: str) -> StaffUser | None:
+        with self._lock:
+            return copy.deepcopy(self._users.get(user_id))
+
+    def get_user_by_email(self, email: str) -> StaffUser | None:
+        with self._lock:
+            return next((copy.deepcopy(u) for u in self._users.values() if u.email == email), None)
+
+    def list_users(self) -> list[StaffUser]:
+        with self._lock:
+            return [copy.deepcopy(u) for u in self._users.values()]
+
+    def update_user(self, user_id: str, **changes) -> StaffUser:
+        if not set(changes) <= USER_FIELDS_THAT_CAN_CHANGE:
+            raise ValueError(f"cannot change {set(changes) - USER_FIELDS_THAT_CAN_CHANGE}")
+        with self._lock:
+            user = self._users.get(user_id)
+            if user is None:
+                raise UserNotFoundError(user_id)
+            for name, value in changes.items():
+                setattr(user, name, value)
+            return copy.deepcopy(user)
+
+    def count_failed_login(self, user_id: str) -> int:
+        """Add one to the user's failed-login counter and return the new number (one step, so no two are lost)."""
+        with self._lock:
+            user = self._users.get(user_id)
+            if user is None:
+                raise UserNotFoundError(user_id)
+            user.failed_logins += 1
+            return user.failed_logins
+
+    def create_session(self, session: StaffSession) -> None:
+        with self._lock:
+            if session.user_id not in self._users:
+                raise UserNotFoundError(session.user_id)
+            self._sessions[session.token_hash] = copy.deepcopy(session)
+
+    def get_session(self, token_hash: str) -> StaffSession | None:
+        with self._lock:
+            return copy.deepcopy(self._sessions.get(token_hash))
+
+    def delete_session(self, token_hash: str) -> None:
+        with self._lock:
+            self._sessions.pop(token_hash, None)
+
+    def delete_user_sessions(self, user_id: str) -> None:
+        with self._lock:
+            for key in [k for k, v in self._sessions.items() if v.user_id == user_id]:
+                del self._sessions[key]
+
+    def purge_sessions(self, now: str) -> int:
+        with self._lock:
+            old = [k for k, v in self._sessions.items() if v.expires_at <= now]
+            for key in old:
+                del self._sessions[key]
+            return len(old)
 
 
 # Older name, kept so any earlier code that says `BorrowerStore` still works.

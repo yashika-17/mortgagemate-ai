@@ -15,16 +15,22 @@ code like 200 = ok, 404 = not found, 422 = bad data, plus data).
 """
 
 import json
+import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import date, datetime, timezone
 from functools import lru_cache
 
 from fastapi.concurrency import run_in_threadpool
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from app.agent import build_agent, is_out_of_date, run_agent
+from app.auth import COOKIE_NAME, SESSION_HOURS, Auth, AuthError
 from app.borrower_message import wording_problems
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
@@ -37,7 +43,7 @@ from app.outbox import enqueue_for_draft, iso, process_outbox
 from app.policy_index import Hit, default_index
 from app.policy_qa import answer_question
 from app.portfolio import review_flags, summarize
-from app.reminders import run_reminders
+from app.reminders import due_reminders, run_reminders
 from app.rules import calculate_dti, find_missing_documents
 from app.sample_data import REQUIRED_DOCUMENTS
 from app.webhooks import MAX_BODY_BYTES, signature_problem
@@ -50,10 +56,13 @@ from app.schemas import (
     BorrowerPage,
     DocType,
     DocumentOut,
+    DashboardOut,
     DocumentTextOut,
     DraftOut,
     DraftStatus,
     ExtractionOut,
+    LoginIn,
+    MeOut,
     OutboxOut,
     OutboxRunOut,
     PassageOut,
@@ -63,8 +72,12 @@ from app.schemas import (
     RejectIn,
     RemindersOut,
     RetryIn,
+    PasswordIn,
     ReviewOut,
     SummaryOut,
+    UserIn,
+    UserOut,
+    UserPatchIn,
     WebhookIn,
     WebhookOut,
 )
@@ -74,13 +87,20 @@ from app.store import (
     DraftNotFoundError,
     DraftNotPendingError,
     DuplicateBorrowerError,
+    DuplicateUserError,
     InMemoryBorrowerStore,
+    UserNotFoundError,
     MessageDraft,
     OutboxItemNotFoundError,
     OutboxItemNotRetryableError,
 )
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+
+# These need no login: the health check, the login itself, and the webhook (which proves itself with a signature).
+PUBLIC_PATHS = {"/health", "/auth/login", "/webhooks/documents"}
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+access_log = logging.getLogger("mortgagemate.access")
 
 # The first bytes of a real file reveal its true type ("magic bytes"). A client can
 # LIE in the content-type header, so we check the actual content too.
@@ -103,6 +123,10 @@ def create_app(
     allowed_domains=FROM_ENVIRONMENT,
     webhook_secret: str | None = None,
     worker_interval: float | None = None,
+    auth: bool = False,
+    cors_origins: list[str] | None = None,
+    frontend_dir: Path | None = FRONTEND_DIR,
+    secure_cookie: bool = False,
 ) -> FastAPI:
     """Build the app.
 
@@ -120,6 +144,9 @@ def create_app(
     `mailer` sends approved messages (Sprint 9). None = sending is switched off: approved messages
     still wait safely in the outbox. `allowed_domains` are the only domains mail may go to (None = any valid address, for real mail).
     `webhook_secret` signs incoming webhooks; None = the webhook answers 503.
+    `auth=True` requires a staff login for every endpoint except PUBLIC_PATHS (the server turns it on; tests
+    that are not about logins leave it off). `cors_origins` lets the dev front end (another port) call the API.
+    `frontend_dir` is the built React app, served at "/" when it exists.
     `worker_interval` (seconds) starts a background thread that sends the queue while the server runs.
 
     Tests call create_app() to get a fresh empty app each time, so they never
@@ -141,12 +168,118 @@ def create_app(
         if worker is not None:
             await run_in_threadpool(worker.stop)
 
+    accounts = Auth(store)
+
+    def guard(request: Request) -> None:
+        """Runs before EVERY endpoint: who is this? Sets request.state.user (None when logins are off)."""
+        request.state.user = None
+        if not auth or request.url.path in PUBLIC_PATHS:
+            return
+        user = accounts.user_for_token(request.cookies.get(COOKIE_NAME))
+        if user is None:
+            raise HTTPException(status_code=401, detail="please log in")
+        request.state.user = user
+
+    def admin_only(request: Request):
+        user = request.state.user
+        if auth and (user is None or user.role != "admin"):
+            raise HTTPException(status_code=403, detail="only an administrator can do this")
+        return user
+
+    def acting_name(request: Request, given: str | None) -> str:
+        """Who is approving? The logged-in person: a name typed into the request cannot be trusted."""
+        user = request.state.user
+        if user is not None:
+            return user.name
+        if not given:
+            raise HTTPException(status_code=422, detail="reviewer is required")
+        return given
+
     app = FastAPI(
         title="MortgageMate AI",
-        version="0.9.0",
+        version="1.0.0",
         description="Synthetic data only. Flags files for human review; never decides a loan.",
         lifespan=lifespan,
+        dependencies=[Depends(guard)],
     )
+    if cors_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_credentials=True,
+                           allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"])  # fmt: skip
+
+    @app.middleware("http")
+    async def safety_headers_and_log(request: Request, call_next):
+        started = time.perf_counter()
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if not response.headers.get("cache-control") and not request.url.path.startswith("/assets"):
+            response.headers["Cache-Control"] = "no-store"  # loan data must not linger in a browser cache
+        # One line per request: what and how long. Never the body, never the cookie.
+        access_log.info("%s %s %s %.0fms", request.method, request.url.path, response.status_code, (time.perf_counter() - started) * 1000)
+        return response
+
+    # ---- login ------------------------------------------------------------
+    def user_out(user) -> dict:
+        return {"user_id": user.user_id, "email": user.email, "name": user.name, "role": user.role, "active": user.active}
+
+    @app.post("/auth/login", response_model=UserOut)
+    def login(payload: LoginIn, response: Response) -> dict:
+        try:
+            result = accounts.login(payload.email, payload.password)
+        except AuthError as error:
+            raise HTTPException(status_code=401, detail=str(error)) from None
+        response.set_cookie(COOKIE_NAME, result.token, max_age=SESSION_HOURS * 3600, httponly=True, samesite="lax", secure=secure_cookie, path="/")
+        return user_out(result.user)
+
+    @app.post("/auth/logout", status_code=204)
+    def logout(request: Request, response: Response) -> None:
+        accounts.logout(request.cookies.get(COOKIE_NAME))
+        response.delete_cookie(COOKIE_NAME, path="/")
+
+    @app.get("/auth/me", response_model=MeOut)
+    def me(request: Request) -> dict:
+        user = request.state.user
+        if user is None:  # only possible when logins are switched off
+            return {"auth_enabled": False, "user": {"user_id": "local", "email": "", "name": "Local (no login)", "role": "admin", "active": True}}
+        return {"auth_enabled": True, "user": user_out(user)}
+
+    @app.post("/auth/password", status_code=204)
+    def change_password(payload: PasswordIn, request: Request, response: Response) -> None:
+        user = request.state.user
+        if user is None:
+            raise HTTPException(status_code=400, detail="logins are switched off")
+        try:
+            accounts.change_password(user, payload.old_password, payload.new_password)
+        except AuthError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        response.delete_cookie(COOKIE_NAME, path="/")  # all sessions ended: log in again
+
+    @app.get("/users", response_model=list[UserOut], dependencies=[Depends(admin_only)])
+    def list_users() -> list[dict]:
+        return [user_out(user) for user in store.list_users()]
+
+    @app.post("/users", response_model=UserOut, status_code=201, dependencies=[Depends(admin_only)])
+    def create_user(payload: UserIn) -> dict:
+        try:
+            return user_out(accounts.create_user(payload.email, payload.name, payload.role, payload.password))
+        except DuplicateUserError:
+            raise HTTPException(status_code=409, detail="a user with this e-mail already exists") from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+    @app.patch("/users/{user_id}", response_model=UserOut)
+    def patch_user(user_id: str, payload: UserPatchIn, request: Request) -> dict:
+        admin = admin_only(request)
+        if admin is not None and admin.user_id == user_id and not payload.active:
+            raise HTTPException(status_code=409, detail="you cannot deactivate yourself")
+        try:
+            accounts.set_active(user_id, payload.active)
+        except UserNotFoundError:
+            raise HTTPException(status_code=404, detail="user not found") from None
+        return user_out(store.get_user(user_id))
 
     def find_borrower(borrower_id: str) -> Borrower:
         """Look up a borrower or answer 404 (not found)."""
@@ -178,8 +311,12 @@ def create_app(
         limit: int = Query(50, ge=1, le=200),
         offset: int = Query(0, ge=0),
         needs_review: bool | None = Query(None, description="true = only files with flags, false = only clean files"),
+        q: str | None = Query(None, max_length=100, description="search in name, id or e-mail"),
     ) -> dict:
         borrowers = store.all()
+        if q:
+            needle = q.strip().lower()
+            borrowers = [b for b in borrowers if needle in b.name.lower() or needle in b.borrower_id.lower() or needle in b.email.lower()]
         if needs_review is not None:
             borrowers = [b for b in borrowers if bool(review_flags(b)) is needs_review]
         return {
@@ -231,6 +368,16 @@ def create_app(
             store.delete_document(borrower_id, document_id)
         except DocumentNotFoundError:
             raise HTTPException(status_code=404, detail=f"document {document_id} not found") from None
+
+    @app.get("/borrowers/{borrower_id}/documents/{document_id}/file")
+    def document_file(borrower_id: str, document_id: str) -> Response:
+        """The uploaded file itself, for viewing in the browser (login required)."""
+        document = find_document(borrower_id, document_id)
+        return Response(
+            content=document.content,
+            media_type=document.content_type,
+            headers={"Content-Disposition": f'inline; filename="{document.document_id}"'},  # never the user's own file name
+        )
 
     @app.get("/borrowers/{borrower_id}/documents", response_model=list[DocumentOut])
     def list_documents(borrower_id: str):
@@ -378,7 +525,7 @@ def create_app(
         return asdict(find_draft(draft_id))
 
     @app.post("/drafts/{draft_id}/approve", response_model=DraftOut)
-    def approve_draft(draft_id: str, payload: ApproveIn) -> dict:
+    def approve_draft(draft_id: str, payload: ApproveIn, request: Request) -> dict:
         """A person agrees to this message, with or without edits. The exact text they saw is what is stored."""
         draft = find_draft(draft_id)
         if draft.status == "pending" and is_out_of_date(draft, store, date.today()):
@@ -388,15 +535,15 @@ def create_app(
             problems = wording_problems(payload.edited_body)
             if problems:
                 raise HTTPException(status_code=422, detail=f"the edited message cannot be used: {'; '.join(problems)}")
-        approved = decide(draft_id, "approved", payload.reviewer, body=payload.edited_body)
+        approved = decide(draft_id, "approved", acting_name(request, payload.reviewer), body=payload.edited_body)
         # Queue it for sending. Nothing is sent inside this click: the outbox worker does that (app/outbox.py).
         enqueue_for_draft(store, store.get_draft(draft_id), domains)
         return approved
 
     @app.post("/drafts/{draft_id}/reject", response_model=DraftOut)
-    def reject_draft(draft_id: str, payload: RejectIn) -> dict:
+    def reject_draft(draft_id: str, payload: RejectIn, request: Request) -> dict:
         find_draft(draft_id)
-        return decide(draft_id, "rejected", payload.reviewer, payload.reason)
+        return decide(draft_id, "rejected", acting_name(request, payload.reviewer), payload.reason)
 
     # ---- sending: the outbox, reminders and the incoming webhook (Sprint 9) ------------
     def find_outbox_item(outbox_id: str):
@@ -480,10 +627,34 @@ def create_app(
             raise HTTPException(status_code=500, detail="the agent failed; please retry this event") from None
         return {"status": "handled", "agent_status": result.status}
 
+    @app.get("/dashboard", response_model=DashboardOut)
+    def dashboard() -> dict:
+        """The numbers for the front page."""
+        borrowers = store.all()
+        flagged_documents = sum(
+            1 for b in borrowers for d in store.documents_for(b.borrower_id) if d.needs_review or d.readability != "OK" or d.fields_status in ("needs_review", "failed")
+        )
+        outbox: dict[str, int] = {}
+        for item in store.list_outbox():
+            outbox[item.status] = outbox.get(item.status, 0) + 1
+        return {
+            "borrowers": len(borrowers),
+            "borrowers_flagged": sum(1 for b in borrowers if review_flags(b)),
+            "documents_needing_review": flagged_documents,
+            "drafts_pending": len(store.list_drafts("pending")),
+            "outbox": outbox,
+            "reminders_due": len(due_reminders(store)),
+            "mail": mail_status()["sending"],
+        }
+
     @app.get("/summary", response_model=SummaryOut)
     def get_summary() -> dict:
         return summarize(store.all())
 
+    if frontend_dir is not None and Path(frontend_dir).is_dir():
+        # Last, so that every API route above is matched first. The app uses "#/page" addresses, so a page
+        # refresh never collides with an API path.
+        app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
     return app
 
 
@@ -516,6 +687,9 @@ def __getattr__(name: str):
                 store=store_from_environment(),
                 llm=llm_from_environment(),
                 mailer=mailer_from_environment(),
+                auth=os.environ.get("MORTGAGEMATE_AUTH", "on").strip().lower() != "off",  # logins are ON unless explicitly off
+                cors_origins=[o.strip() for o in os.environ.get("MORTGAGEMATE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()],
+                secure_cookie=os.environ.get("MORTGAGEMATE_COOKIE_SECURE", "").lower() == "on",
                 webhook_secret=os.environ.get("MORTGAGEMATE_WEBHOOK_SECRET") or None,
                 # The background sender is opt-in: MORTGAGEMATE_WORKER=on
                 worker_interval=10.0 if os.environ.get("MORTGAGEMATE_WORKER", "").lower() == "on" else None,

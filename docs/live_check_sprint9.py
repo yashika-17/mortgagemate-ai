@@ -71,7 +71,7 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="mm9_"))
     inbox = work / "inbox"
     env = {**os.environ, "DATABASE_URL": f"sqlite:///{(work / 'live.db').as_posix()}", "MORTGAGEMATE_WEBHOOK_SECRET": SECRET,
-           "MORTGAGEMATE_MAIL": "file", "MORTGAGEMATE_TEST_INBOX": str(inbox), "MORTGAGEMATE_WORKER": "on", "MORTGAGEMATE_LLM": "off"}  # fmt: skip
+           "MORTGAGEMATE_MAIL": "file", "MORTGAGEMATE_TEST_INBOX": str(inbox), "MORTGAGEMATE_WORKER": "on", "MORTGAGEMATE_LLM": "off", "MORTGAGEMATE_AUTH": "off"}  # fmt: skip
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], env=env, check=True, capture_output=True)
 
     server = start(env)

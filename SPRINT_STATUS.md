@@ -87,8 +87,14 @@
 - Verified: every new guard was broken on purpose and a test failed (allow-list at send time, approved-only queuing, the database "still queued" check on claiming, stuck-item detection, signature check, event de-duplication). A live run on a real server with SQLite: wrong-secret webhook refused, signed webhook drafts, approve once (second click 409), background worker wrote ONE e-mail, a restart and repeated webhook produced no second e-mail.
 - Not verified: a real mail provider or real SMTP server (a fake SMTP class is used); PostgreSQL locally (CI only); reminders are not on a timer (call the endpoint from any scheduler).
 
+### Sprint 10: staff logins and a dashboard-ready API (done, 2026-12-20)
+- Real staff accounts (reviewer / admin), hashed passwords, revocable sessions, lockout after repeated wrong passwords; every endpoint needs a login except health, login and the signed webhook (a test walks all routes). Approvals now record who really approved.
+- Dashboard numbers, borrower search, a login-protected file viewer, security headers, access log, CORS for the dev front end.
+- Verified: every new guard broken on purpose (no login check, admin check, typed-name override, lockout, inactive account, password change) and a test failed each time; live run on a real server with a real cookie (refused, wrong password, login, dashboard, logout, refused again).
+- Not done: login rate limit per IP (only per account); no password reset by e-mail (an admin can create a new account); Docker not installed locally.
+
 ## Current sprint
-**Sprint 10: production hardening** (not started)
+**Sprint 11: the React dashboard** (not started)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).

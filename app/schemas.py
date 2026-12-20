@@ -196,14 +196,14 @@ DraftStatus = Literal["pending", "approved", "rejected", "superseded"]
 class ApproveIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    reviewer: str = Field(min_length=1, max_length=100)
+    reviewer: str | None = Field(None, min_length=1, max_length=100)  # ignored when staff log in: the logged-in name is used
     edited_body: str | None = Field(None, min_length=1, max_length=4000)  # leave out to approve as written
 
 
 class RejectIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    reviewer: str = Field(min_length=1, max_length=100)
+    reviewer: str | None = Field(None, min_length=1, max_length=100)  # ignored when staff log in
     reason: str = Field(min_length=1, max_length=500)
 
 
@@ -260,3 +260,55 @@ class WebhookIn(BaseModel):
 class WebhookOut(BaseModel):
     status: str  # "handled" or "duplicate"
     agent_status: str | None = None
+
+
+class LoginIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class UserOut(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    role: str
+    active: bool = True
+
+
+class MeOut(BaseModel):
+    auth_enabled: bool  # False = the server runs without logins (local testing only)
+    user: UserOut
+
+
+class UserIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=254)
+    name: str = Field(min_length=1, max_length=100)
+    role: str = Field("reviewer", pattern="^(reviewer|admin)$")
+    password: str = Field(min_length=1, max_length=200)
+
+
+class UserPatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    active: bool
+
+
+class PasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    old_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=1, max_length=200)
+
+
+class DashboardOut(BaseModel):
+    borrowers: int
+    borrowers_flagged: int
+    documents_needing_review: int
+    drafts_pending: int
+    outbox: dict[str, int]  # status -> count
+    reminders_due: int
+    mail: str

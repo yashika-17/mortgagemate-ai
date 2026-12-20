@@ -2,6 +2,14 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 10: staff logins and an API ready for a dashboard
+### Added
+- `app/auth.py`: scrypt-hashed passwords, random session tokens stored only as hashes, 8-hour sessions, lock for 15 minutes after 5 wrong passwords, same error for every kind of wrong login, roles `reviewer` / `admin`. `python -m app.create_user` makes the first admin (password typed at a hidden prompt).
+- Logins are ON by default for the server (`MORTGAGEMATE_AUTH=off` only for local experiments). Every endpoint except `/health`, `/auth/login` and the signed webhook needs the cookie; a test walks every route to prove it. Approvals record the LOGGED-IN name, not a typed one.
+- Endpoints: `POST /auth/login`, `/auth/logout`, `/auth/password`, `GET /auth/me`, `GET/POST/PATCH /users` (admin), `GET /dashboard`, `GET /borrowers?q=`, `GET .../documents/{id}/file`.
+- Security headers, `Cache-Control: no-store`, one access-log line per request (no bodies, no cookies), CORS for the dev front end only.
+- Migration 0007: `users`, `sessions`. Tests: `tests/test_auth.py`. `docs/live_check_sprint10.py`.
+
 ## Sprint 9b: real e-mail
 ### Changed
 - `MORTGAGEMATE_MAIL=smtp` now sends REAL mail to the borrower's address (any valid address unless `MORTGAGEMATE_ALLOWED_DOMAINS` narrows it). File mode stays the default and still only allows test domains. Mail settings are read from `.env`. Encrypted connection (STARTTLS or SSL) before the password; `From` defaults to the login account; Message-ID on the sender's domain.

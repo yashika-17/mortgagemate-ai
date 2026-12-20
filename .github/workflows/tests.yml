@@ -31,6 +31,7 @@ jobs:
           --health-retries 10
 
     env:
+      MORTGAGEMATE_AUTH: "off"   # the curl smoke tests below do not log in; logins are covered by tests/test_auth.py and docs/live_check_sprint10.py
       DATABASE_URL: postgresql+psycopg://ci_user:ci_throwaway_password@localhost:5432/mortgagemate_ci
       TEST_DATABASE_URL: postgresql+psycopg://ci_user:ci_throwaway_password@localhost:5432/mortgagemate_ci
 

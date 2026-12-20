@@ -18,13 +18,18 @@ from sqlalchemy.orm import sessionmaker
 
 from app.documents import DocumentAnalysis
 from app.models import Borrower
-from app.orm import BorrowerRow, DocumentRow, DraftRow, OutboxRow, WebhookEventRow
+from app.orm import BorrowerRow, DocumentRow, DraftRow, OutboxRow, SessionRow, UserRow, WebhookEventRow
 from app.store import (
     BorrowerNotFoundError,
     DocumentNotFoundError,
     DraftNotFoundError,
     DraftNotPendingError,
     DuplicateBorrowerError,
+    DuplicateUserError,
+    StaffSession,
+    StaffUser,
+    UserNotFoundError,
+    USER_FIELDS_THAT_CAN_CHANGE,
     MessageDraft,
     OutboxItem,
     OutboxItemNotFoundError,
@@ -105,6 +110,13 @@ OUTBOX_COLUMNS = (
 def _to_outbox(row: OutboxRow) -> OutboxItem:
     values = {name: getattr(row, name) for name in OUTBOX_COLUMNS}
     return OutboxItem(borrower_id=row.borrower.borrower_id, **values)
+
+
+USER_COLUMNS = ("user_id", "email", "name", "role", "password_hash", "active", "failed_logins", "locked_until", "created_at")
+
+
+def _to_user(row: UserRow) -> StaffUser:
+    return StaffUser(**{name: getattr(row, name) for name in USER_COLUMNS})
 
 
 class SqlBorrowerStore:
@@ -383,3 +395,74 @@ class SqlBorrowerStore:
         """Undo record_event, so that the sender's retry of a FAILED event is handled instead of ignored."""
         with self._sessions.begin() as session:
             session.execute(delete(WebhookEventRow).where(WebhookEventRow.event_id == event_id))
+
+    # ---- staff accounts and sessions (Sprint 10) ----
+    def add_user(self, user: StaffUser) -> StaffUser:
+        try:
+            with self._sessions.begin() as session:
+                session.add(UserRow(**{name: getattr(user, name) for name in USER_COLUMNS}))
+        except IntegrityError:
+            raise DuplicateUserError(user.email) from None
+        return copy.deepcopy(user)
+
+    def get_user(self, user_id: str) -> StaffUser | None:
+        with self._sessions() as session:
+            row = session.scalar(select(UserRow).where(UserRow.user_id == user_id))
+            return _to_user(row) if row else None
+
+    def get_user_by_email(self, email: str) -> StaffUser | None:
+        with self._sessions() as session:
+            row = session.scalar(select(UserRow).where(UserRow.email == email))
+            return _to_user(row) if row else None
+
+    def list_users(self) -> list[StaffUser]:
+        with self._sessions() as session:
+            return [_to_user(row) for row in session.scalars(select(UserRow).order_by(UserRow.id))]
+
+    def update_user(self, user_id: str, **changes) -> StaffUser:
+        if not set(changes) <= USER_FIELDS_THAT_CAN_CHANGE:
+            raise ValueError(f"cannot change {set(changes) - USER_FIELDS_THAT_CAN_CHANGE}")
+        with self._sessions.begin() as session:
+            session.execute(update(UserRow).where(UserRow.user_id == user_id).values(**changes))
+        user = self.get_user(user_id)
+        if user is None:
+            raise UserNotFoundError(user_id)
+        return user
+
+    def count_failed_login(self, user_id: str) -> int:
+        """Add one to the user's failed-login counter and return the new number (one UPDATE, so no two are lost)."""
+        with self._sessions.begin() as session:
+            session.execute(update(UserRow).where(UserRow.user_id == user_id).values(failed_logins=UserRow.failed_logins + 1))
+        user = self.get_user(user_id)
+        if user is None:
+            raise UserNotFoundError(user_id)
+        return user.failed_logins
+
+    def create_session(self, new: StaffSession) -> None:
+        with self._sessions.begin() as session:
+            owner = session.scalar(select(UserRow).where(UserRow.user_id == new.user_id))
+            if owner is None:
+                raise UserNotFoundError(new.user_id)
+            session.add(SessionRow(token_hash=new.token_hash, user_pk=owner.id, created_at=new.created_at, expires_at=new.expires_at))
+
+    def get_session(self, token_hash: str) -> StaffSession | None:
+        with self._sessions() as session:
+            row = session.scalar(select(SessionRow).where(SessionRow.token_hash == token_hash))
+            if row is None:
+                return None
+            owner = session.get(UserRow, row.user_pk)
+            return StaffSession(token_hash=row.token_hash, user_id=owner.user_id, expires_at=row.expires_at, created_at=row.created_at)
+
+    def delete_session(self, token_hash: str) -> None:
+        with self._sessions.begin() as session:
+            session.execute(delete(SessionRow).where(SessionRow.token_hash == token_hash))
+
+    def delete_user_sessions(self, user_id: str) -> None:
+        with self._sessions.begin() as session:
+            owner = session.scalar(select(UserRow).where(UserRow.user_id == user_id))
+            if owner:
+                session.execute(delete(SessionRow).where(SessionRow.user_pk == owner.id))
+
+    def purge_sessions(self, now: str) -> int:
+        with self._sessions.begin() as session:
+            return session.execute(delete(SessionRow).where(SessionRow.expires_at <= now)).rowcount
