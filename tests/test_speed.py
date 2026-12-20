@@ -61,3 +61,45 @@ def test_the_dashboard_shows_the_same_number_and_only_a_members_own(new_store):
     boss = TestClient(app)
     boss.post("/auth/login", json={"email": "boss@example.test", "password": "correct horse battery"})
     assert boss.get("/dashboard").json()["documents_needing_review"] == 2   # staff see everyone's
+
+
+# ---- the shared AI budget (a public site must not let strangers drain the model quota) ----
+import pytest  # noqa: E402
+
+from app.llm import BudgetedLlm, LlmError, with_budget  # noqa: E402
+
+
+class CountingLlm:
+    model = "fake"
+
+    def __init__(self):
+        self.calls = 0
+
+    def complete_json(self, system, user, schema):
+        self.calls += 1
+        return "{}"
+
+
+def test_the_budget_stops_calls_after_the_limit_and_refills_after_an_hour():
+    now = [0.0]
+    inner = CountingLlm()
+    budgeted = BudgetedLlm(inner, per_hour=3, clock=lambda: now[0])
+    for _ in range(3):
+        budgeted.complete_json("s", "u", {})
+    with pytest.raises(LlmError, match="hourly limit"):
+        budgeted.complete_json("s", "u", {})
+    assert inner.calls == 3                      # the refused call never reached the model service
+    now[0] = 3601.0                              # an hour later the budget is back
+    assert budgeted.complete_json("s", "u", {}) == "{}"
+    assert budgeted.model == "fake"
+
+
+def test_with_budget_defaults_and_switches(monkeypatch):
+    inner = CountingLlm()
+    monkeypatch.delenv("MORTGAGEMATE_LLM_PER_HOUR", raising=False)
+    assert isinstance(with_budget(inner), BudgetedLlm)
+    assert with_budget(None) is None                    # AI off stays off
+    monkeypatch.setenv("MORTGAGEMATE_LLM_PER_HOUR", "0")
+    assert with_budget(inner) is inner                  # 0 = no cap (private use)
+    monkeypatch.setenv("MORTGAGEMATE_LLM_PER_HOUR", "garbage")
+    assert isinstance(with_budget(inner), BudgetedLlm)  # a typo falls back to the safe default

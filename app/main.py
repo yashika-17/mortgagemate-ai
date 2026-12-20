@@ -36,7 +36,7 @@ from app.borrower_message import wording_problems
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
 from app.field_extraction import build_request_preview, extract_fields
-from app.llm import llm_from_environment, load_llm_settings
+from app.llm import llm_from_environment, load_llm_settings, with_budget
 from app.loader import load_borrowers
 from app.mailer import allowed_domains_from_environment, mailer_from_environment, recipient_problem
 from app.models import Borrower, InvalidBorrowerError
@@ -778,7 +778,7 @@ def __getattr__(name: str):
             _server_app = create_app(
                 seed=True,
                 store=store,
-                llm=llm_from_environment(),
+                llm=with_budget(llm_from_environment()),  # a public site must not be able to drain the model quota
                 mailer=mailer_from_environment(),
                 auth=os.environ.get("MORTGAGEMATE_AUTH", "on").strip().lower() != "off",  # logins are ON unless explicitly off
                 cors_origins=[o.strip() for o in os.environ.get("MORTGAGEMATE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()],

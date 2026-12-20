@@ -15,6 +15,7 @@ browser sign-in made with `ant auth login`); for Groq it is GROQ_API_KEY. Never 
 """
 
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -44,7 +45,7 @@ LLM_SETTINGS = (
     "MORTGAGEMATE_MAIL", "MORTGAGEMATE_SMTP_HOST", "MORTGAGEMATE_SMTP_PORT", "MORTGAGEMATE_SMTP_USER",
     "MORTGAGEMATE_SMTP_PASSWORD", "MORTGAGEMATE_SMTP_FROM", "MORTGAGEMATE_SMTP_SECURITY",
     "MORTGAGEMATE_ALLOWED_DOMAINS", "MORTGAGEMATE_WORKER", "MORTGAGEMATE_WEBHOOK_SECRET",
-    "MORTGAGEMATE_AUTH", "MORTGAGEMATE_SIGNUP", "MORTGAGEMATE_CORS_ORIGINS", "MORTGAGEMATE_COOKIE_SECURE",
+    "MORTGAGEMATE_LLM_PER_HOUR", "MORTGAGEMATE_AUTH", "MORTGAGEMATE_SIGNUP", "MORTGAGEMATE_CORS_ORIGINS", "MORTGAGEMATE_COOKIE_SECURE",
 )  # fmt: skip
 
 
@@ -178,6 +179,44 @@ def load_llm_settings(path: Path = ENV_FILE) -> None:
         name, value = name.strip(), value.strip().strip("'\"")
         if equals and value and name in LLM_SETTINGS:
             os.environ.setdefault(name, value)
+
+
+class BudgetedLlm:
+    """Wraps a real model and allows only `per_hour` calls in any rolling hour, shared by everybody.
+
+    A public site lets strangers trigger model calls; without a cap one curious visitor could use up the
+    free daily quota (or the owner's money). When the budget is used up the call fails with a plain
+    LlmError, which the rest of the app already handles ("the AI is unavailable, here are the policy
+    sections / a person checks this file"). Nothing is ever guessed in its place."""
+
+    def __init__(self, inner, per_hour: int, clock=time.monotonic) -> None:
+        self._inner, self._per_hour, self._clock = inner, per_hour, clock
+        self._calls: list[float] = []
+        self._lock = threading.Lock()
+
+    @property
+    def model(self) -> str:
+        return self._inner.model
+
+    def complete_json(self, system: str, user: str, schema: dict) -> str:
+        now = self._clock()
+        with self._lock:
+            self._calls = [t for t in self._calls if now - t < 3600]
+            if len(self._calls) >= self._per_hour:
+                raise LlmError("the AI has reached its hourly limit for this site; please try again later")
+            self._calls.append(now)
+        return self._inner.complete_json(system, user, schema)
+
+
+def with_budget(llm):
+    """MORTGAGEMATE_LLM_PER_HOUR=N caps model calls per hour (default 60). 0 = no cap (only for private use)."""
+    if llm is None:
+        return None
+    try:
+        per_hour = int(os.environ.get("MORTGAGEMATE_LLM_PER_HOUR", "60"))
+    except ValueError:
+        per_hour = 60
+    return llm if per_hour <= 0 else BudgetedLlm(llm, per_hour)
 
 
 def llm_from_environment() -> AnthropicLlm | GroqLlm | None:

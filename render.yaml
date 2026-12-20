@@ -17,7 +17,13 @@ services:
         value: "on"
       - key: MORTGAGEMATE_MAIL            # a public demo never sends real e-mail
         value: file
-      - key: MORTGAGEMATE_LLM
-        value: "off"
+      - key: MORTGAGEMATE_LLM            # the AI is on: policy answers, reading documents, drafting messages
+        value: "on"
+      - key: MORTGAGEMATE_PROVIDER
+        value: groq
+      - key: MORTGAGEMATE_LLM_PER_HOUR   # shared budget for ALL visitors, so strangers cannot drain the free quota
+        value: "60"
+      - key: GROQ_API_KEY                # secret: typed in Render's dashboard only, never stored in this file
+        sync: false
       - key: MORTGAGEMATE_WORKER
         value: "off"

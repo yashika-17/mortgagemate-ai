@@ -40,10 +40,11 @@ documents, and they only ever see their own files. Messages they approve are pre
   wake it. Open the link yourself a few minutes before you show it to someone.
 - **No real e-mail is sent** from the demo (`MORTGAGEMATE_MAIL=file`): approved messages are saved inside the
   server. This is on purpose: nobody can make your Gmail send to a stranger.
-- **The AI is off** (`MORTGAGEMATE_LLM=off`), so "Read with AI" says it is not configured and the policy page shows the
-  matching policy sections. To turn it on you would add your Groq key in Render's dashboard and set
-  `MORTGAGEMATE_LLM=on`. Do that only if you accept that document text would be sent to Groq (see
-  docs/LLM_DATA_HANDLING.md), and still only with fake data.
+- **The AI is on** (`MORTGAGEMATE_LLM=on`, provider Groq). It needs your free Groq key, typed into the `GROQ_API_KEY`
+  box in Render's dashboard (Environment tab). It is never stored in the repository. All visitors share a budget of
+  60 AI calls per hour (`MORTGAGEMATE_LLM_PER_HOUR`); when it is used up the site says "try again later" and falls back
+  to showing policy sections, so strangers cannot drain your free quota. Document text sent to Groq has sensitive
+  numbers removed first (see docs/LLM_DATA_HANDLING.md). To switch the AI off again, set `MORTGAGEMATE_LLM` to `off`.
 - **Never upload real documents** to the public demo.
 - **Updating:** push to `main` on GitHub and Render rebuilds by itself.
 - **Closing sign-up:** add the setting `MORTGAGEMATE_SIGNUP=off` in Render's dashboard.
@@ -66,4 +67,5 @@ lost when the container is removed.)
 | `MORTGAGEMATE_COOKIE_SECURE=on` | The login cookie is only sent over HTTPS. |
 | `MORTGAGEMATE_MAIL=file` | Messages are saved, not sent. |
 | `MORTGAGEMATE_SIGNUP=off` | Nobody can create their own account. |
-| `MORTGAGEMATE_LLM=off` | The AI is off. |
+| `MORTGAGEMATE_LLM=on` | The AI is on (needs `GROQ_API_KEY`). `off` turns it off. |
+| `MORTGAGEMATE_LLM_PER_HOUR=60` | Shared cap on AI calls per hour for all visitors. |
