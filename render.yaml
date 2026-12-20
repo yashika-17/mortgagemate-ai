@@ -5,7 +5,6 @@ services:
     name: mortgagemate
     runtime: docker
     plan: free
-    region: singapore            # keep this next to the database (Neon, Singapore): far fewer seconds waiting
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL            # from a free hosted PostgreSQL (see docs/DEPLOYMENT.md)
