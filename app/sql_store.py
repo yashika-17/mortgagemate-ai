@@ -49,6 +49,7 @@ def _to_borrower(row: BorrowerRow) -> Borrower:
         monthly_debt_payments=row.monthly_debt_payments,
         uploaded_documents=list(row.uploaded_documents),
         email=row.email,
+        owner_id=row.owner_id,
     )
 
 
@@ -61,6 +62,7 @@ def _to_row(borrower: Borrower) -> BorrowerRow:
         monthly_debt_payments=borrower.monthly_debt_payments,
         uploaded_documents=list(borrower.uploaded_documents),
         email=borrower.email,
+        owner_id=borrower.owner_id,
     )
 
 

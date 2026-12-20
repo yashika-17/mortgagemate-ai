@@ -2,6 +2,15 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 12a: self sign-up and data separation
+### Added
+- `POST /auth/signup` (public): creates a "member" and logs them in. New role `member`; `STAFF_ROLES = reviewer, admin`.
+- `borrowers.owner_id` (migration 0008). Members see only their own files, drafts, outbox and dashboard numbers; everything else is a 404. Server-made ids for members, limit of 25 files, 20 sign-ups per hour. `PATCH /users/{id}` can change a role (an admin cannot demote themselves).
+- Outbox status `preview`: a member's approved message is stored and shown, never e-mailed. Members cannot start the sender, run reminders or see the mail account.
+- Front end: sign-up page, member-aware dashboard, "Message previews", role picker on the Team page. Tests: `tests/test_signup.py` (40), `frontend/src/login.test.tsx`, `docs/live_check_sprint12.py`.
+### Changed
+- `PATCH /users/{id}`: `active` is now optional and `role` is accepted.
+
 ## Sprint 11: React dashboard
 ### Added
 - `frontend/` (React, TypeScript, Vite): login, dashboard, borrowers, borrower file with document upload and preview, message review and approval, sent messages and retry, policy Q&A, team and settings. Hand-written design system, no outside fonts or scripts. 19 tests (`npm test`). CI job `frontend` runs `npm ci`, tests and build.

@@ -42,6 +42,7 @@ class Borrower:
     monthly_debt_payments: float
     uploaded_documents: list[str] = field(default_factory=list)
     email: str = ""  # Sprint 9: where approved messages go. "" = unknown, so nothing can be sent.
+    owner_id: str = ""  # Sprint 12: the user who created this file. "" = shared sample data (staff only).
 
     # __post_init__ runs automatically right after the object is created.
     # Raising an exception here means an invalid Borrower can never exist.

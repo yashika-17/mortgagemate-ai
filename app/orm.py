@@ -44,6 +44,9 @@ class BorrowerRow(Base):
     # Sprint 9: where approved messages are sent. "" = unknown.
     email: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
 
+    # Sprint 12: who created this file ("" = shared sample data). Self-signed-up users see only their own.
+    owner_id: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="", index=True)
+
     documents: Mapped[list["DocumentRow"]] = relationship(
         back_populates="borrower", cascade="all, delete-orphan", order_by="DocumentRow.id"
     )

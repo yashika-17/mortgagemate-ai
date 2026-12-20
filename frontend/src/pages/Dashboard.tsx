@@ -18,7 +18,7 @@ function Stat({ to, tone, icon, label, value, hint }: { to: string; tone: string
 }
 
 export default function DashboardPage() {
-  const { user, counts, refreshCounts } = useSession();
+  const { user, counts, refreshCounts, isMember } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const drafts = useLoad(() => api.get<Draft[]>(`/drafts${query({ status: "pending" })}`), []);
@@ -35,7 +35,7 @@ export default function DashboardPage() {
 
   if (!counts) return <Spinner />;
   const failed = (counts.outbox.failed ?? 0) + (counts.outbox.uncertain ?? 0);
-  const testMode = counts.mail.startsWith("test");
+  const testMode = counts.mail.startsWith("test") && !isMember;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
@@ -44,6 +44,7 @@ export default function DashboardPage() {
       <PageHeader title={`${greeting}, ${user?.name.split(" ")[0]}`} subtitle="Here is what needs a person today."
         actions={counts.reminders_due > 0 ? <Button icon={<BellRing size={16} />} onClick={draftReminders} busy={busy}>Draft {counts.reminders_due} reminder{counts.reminders_due > 1 ? "s" : ""}</Button> : undefined} />
 
+      {isMember && <div style={{ marginBottom: 18 }}><Callout tone="blue" title="You are using a free account">You only see files you create, and nobody else can see yours. Messages you approve appear as previews in “Message previews”. They are never e-mailed.</Callout></div>}
       {testMode && <div style={{ marginBottom: 18 }}><Callout tone="amber" title="Test mode: nothing is really sent">Approved messages are saved as files instead of being emailed. Turn on real email in the settings file (see the README, "Real e-mail").</Callout></div>}
       {failed > 0 && <div style={{ marginBottom: 18 }}><Callout tone="red" icon={<MailX size={18} />} title={`${failed} message${failed > 1 ? "s" : ""} could not be sent`}>A message failed or may not have left. <Link to="/outbox">Open sent messages</Link> to check and retry.</Callout></div>}
 
@@ -51,7 +52,7 @@ export default function DashboardPage() {
         <Stat to="/review" tone="indigo" icon={<Inbox size={18} />} label="Messages to review" value={counts.drafts_pending} hint={counts.drafts_pending ? "Waiting for your approval" : "All caught up"} />
         <Stat to="/borrowers?filter=review" tone="amber" icon={<AlertTriangle size={18} />} label="Files needing a look" value={counts.borrowers_flagged} hint={`of ${counts.borrowers} borrowers`} />
         <Stat to="/borrowers" tone="red" icon={<FileWarning size={18} />} label="Flagged documents" value={counts.documents_needing_review} hint="Blurry, mismatched or unreadable" />
-        <Stat to="/outbox" tone="green" icon={<MailCheck size={18} />} label="Emails sent" value={counts.outbox.sent ?? 0} hint={failed ? `${failed} need attention` : "No problems"} />
+        <Stat to="/outbox" tone="green" icon={<MailCheck size={18} />} label={isMember ? "Message previews" : "Emails sent"} value={isMember ? (counts.outbox.preview ?? 0) : (counts.outbox.sent ?? 0)} hint={failed ? `${failed} need attention` : isMember ? "Never e-mailed" : "No problems"} />
       </div>
 
       <div className="grid cols-2">

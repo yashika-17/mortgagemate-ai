@@ -7,19 +7,20 @@ import type { OutboxItem, OutboxRun } from "../types";
 import { Button, Callout, Card, Empty, ErrorBox, Field, Modal, PageHeader, Spinner, StatusBadge, errorText, useLoad, useToast } from "../ui";
 import { when } from "../util";
 
-const FILTERS: [string, string][] = [["all", "All"], ["queued", "Waiting"], ["sent", "Sent"], ["failed", "Failed"], ["uncertain", "Check needed"]];
+const FILTERS: [string, string][] = [["all", "All"], ["queued", "Waiting"], ["sent", "Sent"], ["failed", "Failed"], ["uncertain", "Check needed"], ["preview", "Previews"]];
 
 const EXPLAIN: Record<string, string> = {
   queued: "Waiting to be sent. Temporary problems are retried automatically.",
   sending: "Being sent right now.",
   sent: "Delivered to the mail server.",
+  preview: "A demo message. It shows what would be sent. Nothing was e-mailed.",
   failed: "Could not be sent. Read the reason, fix it, then retry.",
   uncertain: "The program stopped while sending, so nobody knows if it left. Look in the sending mailbox first, then retry only if it is not there.",
 };
 
 export default function OutboxPage() {
   const toast = useToast();
-  const { refreshCounts } = useSession();
+  const { refreshCounts, isMember } = useSession();
   const [filter, setFilter] = useState("all");
   const [sending, setSending] = useState(false);
   const [retrying, setRetrying] = useState<OutboxItem | null>(null);
@@ -39,8 +40,8 @@ export default function OutboxPage() {
 
   return (
     <>
-      <PageHeader title="Sent messages" subtitle="Every approved message, and what happened to it."
-        actions={<Button icon={<Send size={16} />} onClick={sendNow} busy={sending}>Send what is due now</Button>} />
+      <PageHeader title={isMember ? "Message previews" : "Sent messages"} subtitle={isMember ? "What your approved messages would look like. Free accounts never send real e-mail." : "Every approved message, and what happened to it."}
+        actions={isMember ? undefined : <Button icon={<Send size={16} />} onClick={sendNow} busy={sending}>Send what is due now</Button>} />
       {stuck > 0 && <div style={{ marginBottom: 16 }}><Callout tone="red" title={`${stuck} message(s) need attention`}>Open the failed or "check needed" rows below.</Callout></div>}
       <div className="chips" style={{ marginBottom: 16 }}>{FILTERS.map(([id, label]) => <button key={id} className={`chip ${filter === id ? "active" : ""}`} onClick={() => setFilter(id)}>{label}</button>)}</div>
       <Card className="flush">
@@ -51,7 +52,7 @@ export default function OutboxPage() {
             <thead><tr><th>Message</th><th>To</th><th>Status</th><th>When</th><th></th></tr></thead>
             <tbody>{rows.map((i) => (
               <tr key={i.outbox_id}>
-                <td><strong>{i.subject}</strong><div className="muted small"><Link to={`/borrowers/${i.borrower_id}`}>{i.borrower_id}</Link>{i.attempts > 1 ? ` · ${i.attempts} attempts` : ""}</div></td>
+                <td><strong>{i.subject}</strong>{i.status === "preview" && <details style={{ marginTop: 6 }}><summary className="small" style={{ cursor: "pointer" }}>Show the message</summary><pre className="text" style={{ marginTop: 6, maxWidth: 520 }}>{i.body}</pre></details>}<div className="muted small"><Link to={`/borrowers/${i.borrower_id}`}>{i.borrower_id}</Link>{i.attempts > 1 ? ` · ${i.attempts} attempts` : ""}</div></td>
                 <td>{i.to_address || <span className="muted">no address</span>}</td>
                 <td><StatusBadge status={i.status} />{(i.last_error && i.status !== "sent") && <div className="small muted" style={{ marginTop: 6, maxWidth: 320 }}>{i.last_error}</div>}</td>
                 <td className="small muted">{when(i.sent_at || i.created_at)}</td>

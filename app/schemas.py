@@ -217,13 +217,14 @@ class SummaryOut(BaseModel):
 
 
 class OutboxOut(BaseModel):
-    """One approved message on its way out. `status`: queued, sending, sent, failed or uncertain."""
+    """One approved message on its way out. `status`: queued, sending, sent, failed, uncertain, or preview (a member's demo message: never e-mailed)."""
 
     outbox_id: str
     draft_id: str
     borrower_id: str
     to_address: str
     subject: str
+    body: str = ""
     status: str
     attempts: int
     next_attempt_at: str
@@ -287,14 +288,25 @@ class UserIn(BaseModel):
 
     email: str = Field(min_length=3, max_length=254)
     name: str = Field(min_length=1, max_length=100)
-    role: str = Field("reviewer", pattern="^(reviewer|admin)$")
+    role: str = Field("reviewer", pattern="^(member|reviewer|admin)$")
     password: str = Field(min_length=1, max_length=200)
 
 
 class UserPatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    active: bool
+    active: bool | None = None
+    role: str | None = Field(None, pattern="^(member|reviewer|admin)$")
+
+
+class SignupIn(BaseModel):
+    """Self sign-up. There is deliberately no "role" field: everybody who signs up is a plain member."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=254)
+    name: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
 
 
 class PasswordIn(BaseModel):

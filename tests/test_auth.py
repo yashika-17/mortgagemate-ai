@@ -279,7 +279,7 @@ def test_an_admin_can_deactivate_others_but_not_themselves(web):
     assert admin.patch(f"/users/{sam_id}", json={"active": False}).json()["active"] is False
     assert sam.get("/borrowers/B-1").status_code == 401  # their open browser stops working at once
     assert admin.patch("/users/nope", json={"active": False}).status_code == 404
-    assert admin.patch(f"/users/{sam_id}", json={"active": True, "role": "admin"}).status_code == 422  # nothing else can be sneaked in
+    assert admin.patch(f"/users/{sam_id}", json={"active": True, "password_hash": "x"}).status_code == 422  # nothing else can be sneaked in
 
 
 def test_changing_your_password_over_http(web):

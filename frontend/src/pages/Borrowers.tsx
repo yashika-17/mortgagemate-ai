@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Plus, Search, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSession } from "../session";
 import { api, query } from "../api";
 import type { BorrowerPage } from "../types";
 import { Avatar, Badge, Button, Card, Empty, ErrorBox, Field, Modal, PageHeader, Spinner, useLoad, useToast, errorText } from "../ui";
@@ -79,6 +80,7 @@ export default function Borrowers() {
 
 function AddBorrower({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
   const toast = useToast();
+  const { isMember } = useSession();
   const [f, setF] = useState({ borrower_id: "", name: "", email: "", stated: "", documented: "", debt: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -88,12 +90,12 @@ function AddBorrower({ onClose, onDone }: { onClose: () => void; onDone: (id: st
     event.preventDefault();
     setBusy(true); setError("");
     try {
-      await api.post("/borrowers", {
-        borrower_id: f.borrower_id.trim(), name: f.name.trim(), email: f.email.trim(),
+      const saved = await api.post<{ borrower_id: string }>("/borrowers", {
+        borrower_id: isMember ? "auto" : f.borrower_id.trim(), name: f.name.trim(), email: f.email.trim(),
         stated_monthly_income: Number(f.stated), documented_monthly_income: Number(f.documented || f.stated), monthly_debt_payments: Number(f.debt || 0),
       });
       toast("success", `${f.name} was added.`);
-      onDone(f.borrower_id.trim());
+      onDone(saved.borrower_id);
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
@@ -102,10 +104,10 @@ function AddBorrower({ onClose, onDone }: { onClose: () => void; onDone: (id: st
       <form onSubmit={submit} className="stack" id="add-borrower">
         {error && <div className="callout callout-red" role="alert">{error}</div>}
         <div className="grid cols-2">
-          <Field label="File ID" hint="For example B-500"><input value={f.borrower_id} onChange={set("borrower_id")} required maxLength={40} autoFocus /></Field>
+          {!isMember && <Field label="File ID" hint="For example B-500"><input value={f.borrower_id} onChange={set("borrower_id")} required maxLength={40} autoFocus /></Field>}
           <Field label="Full name"><input value={f.name} onChange={set("name")} required maxLength={100} /></Field>
         </div>
-        <Field label="Email" hint="Where approved messages are sent. You can add it later."><input type="email" value={f.email} onChange={set("email")} /></Field>
+        <Field label="Email" hint={isMember ? "Optional. Free accounts never send real e-mail." : "Where approved messages are sent. You can add it later."}><input type="email" value={f.email} onChange={set("email")} /></Field>
         <div className="grid cols-3">
           <Field label="Stated income / month"><input type="number" min="0" step="any" value={f.stated} onChange={set("stated")} required /></Field>
           <Field label="Documented income" hint="From pay stubs"><input type="number" min="0" step="any" value={f.documented} onChange={set("documented")} /></Field>

@@ -1,6 +1,6 @@
 // The shapes the server sends. They mirror app/schemas.py.
 
-export type Role = "reviewer" | "admin";
+export type Role = "member" | "reviewer" | "admin";
 export type DocType = "pay_stub" | "bank_statement" | "w2" | "photo_id";
 
 export interface User { user_id: string; email: string; name: string; role: Role; active: boolean }
@@ -38,7 +38,7 @@ export interface AgentRun { status: "draft_waiting" | "nothing_to_ask"; steps: s
 
 export interface OutboxItem {
   outbox_id: string; draft_id: string; borrower_id: string; to_address: string; subject: string;
-  status: "queued" | "sending" | "sent" | "failed" | "uncertain"; attempts: number; next_attempt_at: string;
+  body: string; status: "queued" | "sending" | "sent" | "failed" | "uncertain" | "preview"; attempts: number; next_attempt_at: string;
   last_error: string; created_at: string; sent_at: string;
 }
 export interface OutboxRun { sent: number; retry_later: number; failed: number; uncertain: number; newly_queued: number }

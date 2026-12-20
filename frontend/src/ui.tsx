@@ -71,7 +71,7 @@ export function Badge({ tone, children, dot = true }: { tone: "green" | "amber" 
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  OK: "Readable", NEEDS_REVIEW: "Needs a look", UNREADABLE: "Unreadable", not_run: "Not read by AI", needs_review: "Check values", ok: "Read",
+  preview: "Demo preview", OK: "Readable", NEEDS_REVIEW: "Needs a look", UNREADABLE: "Unreadable", not_run: "Not read by AI", needs_review: "Check values", ok: "Read",
 };
 export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={STATUS_TONE[status] ?? "gray"}>{STATUS_TEXT[status] ?? status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;

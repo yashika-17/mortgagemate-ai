@@ -46,6 +46,7 @@ def enqueue_for_draft(store, draft: MessageDraft, allowed_domains: frozenset[str
     if draft.status != "approved":
         raise ValueError(f"only an approved draft can be sent, this one is {draft.status}")
     borrower = store.get(draft.borrower_id)
+    owner = store.get_user(borrower.owner_id) if borrower.owner_id else None
     item = OutboxItem(
         draft_id=draft.draft_id,
         borrower_id=draft.borrower_id,
@@ -54,6 +55,11 @@ def enqueue_for_draft(store, draft: MessageDraft, allowed_domains: frozenset[str
         body=draft.body,
         next_attempt_at=iso(now or datetime.now(timezone.utc)),
     )
+    if owner is not None and owner.role == "member":
+        # Someone who signed up by themselves has not proved they own any address, so we never e-mail for them
+        # (otherwise anyone could make this system e-mail a stranger). They see the message here instead.
+        item.status, item.last_error = "preview", "Demo account: this is what would be sent. Nothing was e-mailed."
+        return store.enqueue_outbox(item)
     problem = recipient_problem(borrower.email, allowed_domains)
     if problem:
         # Still recorded (so staff see it in the outbox), but never attempted. Fixing the address and

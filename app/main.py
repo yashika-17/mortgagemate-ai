@@ -17,6 +17,7 @@ code like 200 = ok, 404 = not found, 422 = bad data, plus data).
 import json
 import logging
 import os
+import secrets
 import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -30,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from app.agent import build_agent, is_out_of_date, run_agent
-from app.auth import COOKIE_NAME, SESSION_HOURS, Auth, AuthError
+from app.auth import COOKIE_NAME, SESSION_HOURS, STAFF_ROLES, Auth, AuthError
 from app.borrower_message import wording_problems
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
@@ -77,6 +78,7 @@ from app.schemas import (
     SummaryOut,
     UserIn,
     UserOut,
+    SignupIn,
     UserPatchIn,
     WebhookIn,
     WebhookOut,
@@ -98,7 +100,9 @@ from app.store import (
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
 # These need no login: the health check, the login itself, and the webhook (which proves itself with a signature).
-PUBLIC_PATHS = {"/health", "/auth/login", "/webhooks/documents"}
+PUBLIC_PATHS = {"/health", "/auth/login", "/auth/signup", "/webhooks/documents"}
+MEMBER_BORROWER_LIMIT = 25      # how many files one self-signed-up person may create
+SIGNUPS_PER_HOUR = 20           # a brake on bots: new accounts per hour, all visitors together
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 access_log = logging.getLogger("mortgagemate.access")
 
@@ -127,6 +131,7 @@ def create_app(
     cors_origins: list[str] | None = None,
     frontend_dir: Path | None = FRONTEND_DIR,
     secure_cookie: bool = False,
+    allow_signup: bool = True,
 ) -> FastAPI:
     """Build the app.
 
@@ -147,6 +152,7 @@ def create_app(
     `auth=True` requires a staff login for every endpoint except PUBLIC_PATHS (the server turns it on; tests
     that are not about logins leave it off). `cors_origins` lets the dev front end (another port) call the API.
     `frontend_dir` is the built React app, served at "/" when it exists.
+    `allow_signup` lets anyone create their own (member) account; members see only the files they created.
     `worker_interval` (seconds) starts a background thread that sends the queue while the server runs.
 
     Tests call create_app() to get a fresh empty app each time, so they never
@@ -194,6 +200,30 @@ def create_app(
         if not given:
             raise HTTPException(status_code=422, detail="reviewer is required")
         return given
+
+    def is_member(user) -> bool:
+        return user is not None and user.role == "member"
+
+    def staff_only(request: Request):
+        """Reviewers and admins only: things that touch everybody's data or the real mail account."""
+        user = request.state.user
+        if auth and (user is None or user.role not in STAFF_ROLES):
+            raise HTTPException(status_code=403, detail="this is only available to staff accounts")
+        return user
+
+    def can_see(request: Request | None, borrower: Borrower) -> bool:
+        """Staff see every file. A member sees only the files they created."""
+        user = request.state.user if request is not None else None
+        return not is_member(user) or borrower.owner_id == user.user_id
+
+    def visible_borrowers(request: Request) -> list[Borrower]:
+        return [b for b in store.all() if can_see(request, b)]
+
+    def visible_ids(request: Request) -> set[str] | None:
+        """None = no limit (staff)."""
+        return {b.borrower_id for b in visible_borrowers(request)} if is_member(request.state.user) else None
+
+    signup_times: list[float] = []
 
     app = FastAPI(
         title="MortgageMate AI",
@@ -244,6 +274,27 @@ def create_app(
             return {"auth_enabled": False, "user": {"user_id": "local", "email": "", "name": "Local (no login)", "role": "admin", "active": True}}
         return {"auth_enabled": True, "user": user_out(user)}
 
+    @app.post("/auth/signup", response_model=UserOut, status_code=201)
+    def sign_up(payload: SignupIn, response: Response) -> dict:
+        """Anyone may make their own account. It can only ever be a "member" (sees only its own files)."""
+        if not allow_signup:
+            raise HTTPException(status_code=403, detail="sign-up is closed")
+        now = time.time()
+        signup_times[:] = [moment for moment in signup_times if now - moment < 3600]
+        if len(signup_times) >= SIGNUPS_PER_HOUR:
+            raise HTTPException(status_code=429, detail="too many new accounts right now, please try again later")
+        try:
+            accounts.sign_up(payload.email, payload.name, payload.password)
+        except DuplicateUserError:
+            raise HTTPException(status_code=409, detail="an account with this e-mail already exists: please log in") from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        signup_times.append(now)
+        result = accounts.login(payload.email, payload.password)  # sign-up logs them straight in
+        response.set_cookie(COOKIE_NAME, result.token, max_age=SESSION_HOURS * 3600, httponly=True, samesite="lax", secure=secure_cookie, path="/")
+        response.status_code = 201
+        return user_out(result.user)
+
     @app.post("/auth/password", status_code=204)
     def change_password(payload: PasswordIn, request: Request, response: Response) -> None:
         user = request.state.user
@@ -273,20 +324,28 @@ def create_app(
     @app.patch("/users/{user_id}", response_model=UserOut)
     def patch_user(user_id: str, payload: UserPatchIn, request: Request) -> dict:
         admin = admin_only(request)
-        if admin is not None and admin.user_id == user_id and not payload.active:
+        if admin is not None and admin.user_id == user_id and payload.active is False:
             raise HTTPException(status_code=409, detail="you cannot deactivate yourself")
+        if admin is not None and admin.user_id == user_id and payload.role not in (None, "admin"):
+            raise HTTPException(status_code=409, detail="you cannot remove your own admin role")
         try:
-            accounts.set_active(user_id, payload.active)
+            if payload.active is not None:
+                accounts.set_active(user_id, payload.active)
+            if payload.role is not None:
+                accounts.set_role(user_id, payload.role)
         except UserNotFoundError:
             raise HTTPException(status_code=404, detail="user not found") from None
         return user_out(store.get_user(user_id))
 
-    def find_borrower(borrower_id: str) -> Borrower:
-        """Look up a borrower or answer 404 (not found)."""
+    def find_borrower(borrower_id: str, request: Request | None = None) -> Borrower:
+        """Look up a borrower or answer 404. A file the caller may not see is ALSO a 404, so nobody can tell it exists."""
         try:
-            return store.get(borrower_id)
+            borrower = store.get(borrower_id)
         except BorrowerNotFoundError:
             raise HTTPException(status_code=404, detail=f"borrower {borrower_id} not found") from None
+        if not can_see(request, borrower):
+            raise HTTPException(status_code=404, detail=f"borrower {borrower_id} not found")
+        return borrower
 
     # ---- health ----------------------------------------------------------
     @app.get("/health")
@@ -295,10 +354,18 @@ def create_app(
 
     # ---- borrowers -------------------------------------------------------
     @app.post("/borrowers", response_model=BorrowerOut, status_code=201)
-    def create_borrower(payload: BorrowerIn) -> Borrower:
+    def create_borrower(payload: BorrowerIn, request: Request) -> Borrower:
         # By here Pydantic has already validated `payload`. Borrower() adds our own checks.
+        user = request.state.user
+        data = payload.model_dump()
+        if user is not None:
+            data["owner_id"] = user.user_id
+        if is_member(user):
+            if len(visible_borrowers(request)) >= MEMBER_BORROWER_LIMIT:
+                raise HTTPException(status_code=409, detail=f"a free account can hold {MEMBER_BORROWER_LIMIT} borrower files; delete one first")
+            data["borrower_id"] = "D-" + secrets.token_hex(4).upper()  # ids are server-made, so nobody can probe for other people's ids
         try:
-            borrower = Borrower(**payload.model_dump())
+            borrower = Borrower(**data)
         except InvalidBorrowerError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         try:
@@ -312,8 +379,10 @@ def create_app(
         offset: int = Query(0, ge=0),
         needs_review: bool | None = Query(None, description="true = only files with flags, false = only clean files"),
         q: str | None = Query(None, max_length=100, description="search in name, id or e-mail"),
+        *,
+        request: Request,
     ) -> dict:
-        borrowers = store.all()
+        borrowers = visible_borrowers(request)
         if q:
             needle = q.strip().lower()
             borrowers = [b for b in borrowers if needle in b.name.lower() or needle in b.borrower_id.lower() or needle in b.email.lower()]
@@ -327,17 +396,18 @@ def create_app(
         }
 
     @app.get("/borrowers/{borrower_id}", response_model=BorrowerOut)
-    def get_borrower(borrower_id: str) -> Borrower:
-        return find_borrower(borrower_id)
+    def get_borrower(borrower_id: str, request: Request) -> Borrower:
+        return find_borrower(borrower_id, request)
 
     # ---- documents -------------------------------------------------------
     @app.post("/borrowers/{borrower_id}/documents", response_model=DocumentOut, status_code=201)
     async def upload_document(
         borrower_id: str,
+        request: Request,
         doc_type: DocType = Form(...),
         file: UploadFile = File(...),
     ):
-        find_borrower(borrower_id)  # 404 first if the borrower does not exist
+        find_borrower(borrower_id, request)  # 404 first if the borrower does not exist
 
         if file.content_type not in FILE_SIGNATURES:
             raise HTTPException(status_code=415, detail="only PDF, PNG or JPEG files are accepted")
@@ -361,18 +431,18 @@ def create_app(
         return store.add_document(borrower_id, doc_type, safe_name, file.content_type, content, analysis)
 
     @app.delete("/borrowers/{borrower_id}/documents/{document_id}", status_code=204)
-    def delete_document(borrower_id: str, document_id: str):
+    def delete_document(borrower_id: str, document_id: str, request: Request):
         """Delete a document AND everything read from it (the file, its text, its extracted fields)."""
-        find_document(borrower_id, document_id)  # 404 if the borrower or the document is unknown
+        find_document(borrower_id, document_id, request)  # 404 if the borrower or the document is unknown
         try:
             store.delete_document(borrower_id, document_id)
         except DocumentNotFoundError:
             raise HTTPException(status_code=404, detail=f"document {document_id} not found") from None
 
     @app.get("/borrowers/{borrower_id}/documents/{document_id}/file")
-    def document_file(borrower_id: str, document_id: str) -> Response:
+    def document_file(borrower_id: str, document_id: str, request: Request) -> Response:
         """The uploaded file itself, for viewing in the browser (login required)."""
-        document = find_document(borrower_id, document_id)
+        document = find_document(borrower_id, document_id, request)
         return Response(
             content=document.content,
             media_type=document.content_type,
@@ -380,12 +450,12 @@ def create_app(
         )
 
     @app.get("/borrowers/{borrower_id}/documents", response_model=list[DocumentOut])
-    def list_documents(borrower_id: str):
-        find_borrower(borrower_id)
+    def list_documents(borrower_id: str, request: Request):
+        find_borrower(borrower_id, request)
         return store.documents_for(borrower_id)
 
-    def find_document(borrower_id: str, document_id: str):
-        find_borrower(borrower_id)
+    def find_document(borrower_id: str, document_id: str, request: Request):
+        find_borrower(borrower_id, request)
         for document in store.documents_for(borrower_id):
             if document.document_id == document_id:
                 return document
@@ -401,8 +471,8 @@ def create_app(
         }
 
     @app.get("/borrowers/{borrower_id}/documents/{document_id}/text", response_model=DocumentTextOut)
-    def document_text(borrower_id: str, document_id: str):
-        document = find_document(borrower_id, document_id)
+    def document_text(borrower_id: str, document_id: str, request: Request):
+        document = find_document(borrower_id, document_id, request)
         return {
             "document_id": document.document_id,
             "extraction_method": document.extraction_method,
@@ -410,9 +480,9 @@ def create_app(
         }
 
     @app.post("/borrowers/{borrower_id}/documents/{document_id}/extract", response_model=ExtractionOut)
-    async def extract_document_fields(borrower_id: str, document_id: str):
+    async def extract_document_fields(borrower_id: str, document_id: str, request: Request):
         """Have the LLM read this document's text into fields. Costs money, so it is an explicit action."""
-        document = find_document(borrower_id, document_id)
+        document = find_document(borrower_id, document_id, request)
         if llm is None:
             raise HTTPException(status_code=503, detail="field extraction is not configured (no model credentials)")
         if not document.extracted_text.strip():
@@ -426,21 +496,21 @@ def create_app(
         return extraction_out(saved)
 
     @app.get("/borrowers/{borrower_id}/documents/{document_id}/extract/preview")
-    def extract_preview(borrower_id: str, document_id: str) -> dict:
+    def extract_preview(borrower_id: str, document_id: str, request: Request) -> dict:
         """Show EXACTLY what would be sent to the model for this document. Sends nothing."""
-        document = find_document(borrower_id, document_id)
+        document = find_document(borrower_id, document_id, request)
         preview = build_request_preview(document.extracted_text, document.doc_type)
         preview["llm_enabled"] = llm is not None
         return preview
 
     @app.get("/borrowers/{borrower_id}/documents/{document_id}/fields", response_model=ExtractionOut)
-    def document_fields(borrower_id: str, document_id: str):
-        return extraction_out(find_document(borrower_id, document_id))
+    def document_fields(borrower_id: str, document_id: str, request: Request):
+        return extraction_out(find_document(borrower_id, document_id, request))
 
     # ---- review (our rules from rules.py / portfolio.py) --------------------
     @app.get("/borrowers/{borrower_id}/review", response_model=ReviewOut)
-    def review_borrower(borrower_id: str) -> dict:
-        borrower = find_borrower(borrower_id)
+    def review_borrower(borrower_id: str, request: Request) -> dict:
+        borrower = find_borrower(borrower_id, request)
         flags = review_flags(borrower)
         flagged_documents = [
             d.document_id
@@ -497,11 +567,16 @@ def create_app(
     def agent():
         return build_agent(store, default_index(), llm)
 
-    def find_draft(draft_id: str) -> MessageDraft:
+    def find_draft(draft_id: str, request: Request) -> MessageDraft:
         try:
-            return store.get_draft(draft_id)
+            draft = store.get_draft(draft_id)
         except DraftNotFoundError:
             raise HTTPException(status_code=404, detail=f"draft {draft_id} not found") from None
+        try:
+            find_borrower(draft.borrower_id, request)
+        except HTTPException:
+            raise HTTPException(status_code=404, detail=f"draft {draft_id} not found") from None
+        return draft
 
     def decide(draft_id: str, *args, **kwargs) -> dict:
         try:
@@ -510,24 +585,25 @@ def create_app(
             raise HTTPException(status_code=409, detail=f"this draft is already {error}") from None
 
     @app.post("/borrowers/{borrower_id}/agent/run", response_model=AgentRunOut)
-    def run_workflow(borrower_id: str) -> dict:
+    def run_workflow(borrower_id: str, request: Request) -> dict:
         """Check the file and, if something is missing, draft ONE message. Sends nothing."""
-        find_borrower(borrower_id)
+        find_borrower(borrower_id, request)
         return asdict(run_agent(agent(), borrower_id))
 
     @app.get("/drafts", response_model=list[DraftOut])
-    def list_drafts(status: DraftStatus | None = None, borrower_id: str | None = None) -> list[dict]:
+    def list_drafts(request: Request, status: DraftStatus | None = None, borrower_id: str | None = None) -> list[dict]:
         """The to-do list for staff: /drafts?status=pending"""
-        return [asdict(draft) for draft in store.list_drafts(status, borrower_id)]
+        ids = visible_ids(request)
+        return [asdict(draft) for draft in store.list_drafts(status, borrower_id) if ids is None or draft.borrower_id in ids]
 
     @app.get("/drafts/{draft_id}", response_model=DraftOut)
-    def get_draft(draft_id: str) -> dict:
-        return asdict(find_draft(draft_id))
+    def get_draft(draft_id: str, request: Request) -> dict:
+        return asdict(find_draft(draft_id, request))
 
     @app.post("/drafts/{draft_id}/approve", response_model=DraftOut)
     def approve_draft(draft_id: str, payload: ApproveIn, request: Request) -> dict:
         """A person agrees to this message, with or without edits. The exact text they saw is what is stored."""
-        draft = find_draft(draft_id)
+        draft = find_draft(draft_id, request)
         if draft.status == "pending" and is_out_of_date(draft, store, date.today()):
             raise HTTPException(status_code=409, detail="the file has changed since this draft was written; run the agent again")
         if payload.edited_body is not None:
@@ -542,19 +618,30 @@ def create_app(
 
     @app.post("/drafts/{draft_id}/reject", response_model=DraftOut)
     def reject_draft(draft_id: str, payload: RejectIn, request: Request) -> dict:
-        find_draft(draft_id)
+        find_draft(draft_id, request)
         return decide(draft_id, "rejected", acting_name(request, payload.reviewer), payload.reason)
 
     # ---- sending: the outbox, reminders and the incoming webhook (Sprint 9) ------------
-    def find_outbox_item(outbox_id: str):
+    def find_outbox_item(outbox_id: str, request: Request):
         try:
-            return store.get_outbox(outbox_id)
+            item = store.get_outbox(outbox_id)
         except OutboxItemNotFoundError:
             raise HTTPException(status_code=404, detail=f"outbox item {outbox_id} not found") from None
+        try:
+            find_borrower(item.borrower_id, request)
+        except HTTPException:
+            raise HTTPException(status_code=404, detail=f"outbox item {outbox_id} not found") from None
+        return item
 
     @app.get("/mail/status")
+    def mail_status_endpoint(request: Request) -> dict:
+        """How sending is set up. Never shows the password. Members only learn that their messages are previews."""
+        if is_member(request.state.user):
+            return {"sending": "demo preview (your messages are shown here, never e-mailed)", "from": None, "smtp_host": None,
+                    "any_recipient_allowed": False, "allowed_domains": [], "background_sender": False}
+        return mail_status()
+
     def mail_status() -> dict:
-        """How sending is set up. Never shows the password."""
         kind = type(mailer).__name__ if mailer is not None else None
         return {
             "sending": {"SmtpMailer": "real e-mail (SMTP)", "FileMailer": "test inbox (files only, nothing is sent)"}.get(kind, kind or "off"),
@@ -566,14 +653,15 @@ def create_app(
         }
 
     @app.get("/outbox", response_model=list[OutboxOut])
-    def list_outbox(status: str | None = None, borrower_id: str | None = None) -> list[dict]:
-        return [asdict(item) for item in store.list_outbox(status, borrower_id)]
+    def list_outbox(request: Request, status: str | None = None, borrower_id: str | None = None) -> list[dict]:
+        ids = visible_ids(request)
+        return [asdict(item) for item in store.list_outbox(status, borrower_id) if ids is None or item.borrower_id in ids]
 
     @app.get("/outbox/{outbox_id}", response_model=OutboxOut)
-    def get_outbox_item(outbox_id: str) -> dict:
-        return asdict(find_outbox_item(outbox_id))
+    def get_outbox_item(outbox_id: str, request: Request) -> dict:
+        return asdict(find_outbox_item(outbox_id, request))
 
-    @app.post("/outbox/process", response_model=OutboxRunOut)
+    @app.post("/outbox/process", response_model=OutboxRunOut, dependencies=[Depends(staff_only)])
     def process_now() -> dict:
         """Send everything that is due, once. (The background worker does the same thing on a timer.)"""
         if mailer is None:
@@ -581,9 +669,10 @@ def create_app(
         return asdict(process_outbox(store, mailer, domains))
 
     @app.post("/outbox/{outbox_id}/retry", response_model=OutboxOut)
-    def retry_outbox_item(outbox_id: str, payload: RetryIn | None = None) -> dict:
+    def retry_outbox_item(outbox_id: str, request: Request, payload: RetryIn | None = None) -> dict:
         """A person puts a failed or uncertain message back in the queue, optionally with a corrected address."""
-        item = find_outbox_item(outbox_id)
+        staff_only(request)  # members only have previews, which are never sent
+        item = find_outbox_item(outbox_id, request)
         address = payload.to_address if payload and payload.to_address is not None else find_borrower(item.borrower_id).email
         problem = recipient_problem(address, domains)
         if problem:
@@ -593,7 +682,7 @@ def create_app(
         except OutboxItemNotRetryableError as error:
             raise HTTPException(status_code=409, detail=f"only a failed or uncertain message can be retried, this one is {error}") from None
 
-    @app.post("/reminders/run", response_model=RemindersOut)
+    @app.post("/reminders/run", response_model=RemindersOut, dependencies=[Depends(staff_only)])
     def run_reminders_now() -> dict:
         """Draft a reminder for every borrower who was written to days ago and still has gaps. Sends nothing."""
         return {"drafted": run_reminders(store, agent())}
@@ -628,28 +717,31 @@ def create_app(
         return {"status": "handled", "agent_status": result.status}
 
     @app.get("/dashboard", response_model=DashboardOut)
-    def dashboard() -> dict:
-        """The numbers for the front page."""
-        borrowers = store.all()
+    def dashboard(request: Request) -> dict:
+        """The numbers for the front page (a member only counts their own files)."""
+        borrowers = visible_borrowers(request)
+        ids = visible_ids(request)
         flagged_documents = sum(
             1 for b in borrowers for d in store.documents_for(b.borrower_id) if d.needs_review or d.readability != "OK" or d.fields_status in ("needs_review", "failed")
         )
         outbox: dict[str, int] = {}
         for item in store.list_outbox():
+            if ids is not None and item.borrower_id not in ids:
+                continue
             outbox[item.status] = outbox.get(item.status, 0) + 1
         return {
             "borrowers": len(borrowers),
             "borrowers_flagged": sum(1 for b in borrowers if review_flags(b)),
             "documents_needing_review": flagged_documents,
-            "drafts_pending": len(store.list_drafts("pending")),
+            "drafts_pending": sum(1 for d in store.list_drafts("pending") if ids is None or d.borrower_id in ids),
             "outbox": outbox,
-            "reminders_due": len(due_reminders(store)),
-            "mail": mail_status()["sending"],
+            "reminders_due": 0 if ids is not None else len(due_reminders(store)),
+            "mail": mail_status_endpoint(request)["sending"],
         }
 
     @app.get("/summary", response_model=SummaryOut)
-    def get_summary() -> dict:
-        return summarize(store.all())
+    def get_summary(request: Request) -> dict:
+        return summarize(visible_borrowers(request))
 
     if frontend_dir is not None and Path(frontend_dir).is_dir():
         # Last, so that every API route above is matched first. The app uses "#/page" addresses, so a page
@@ -690,6 +782,7 @@ def __getattr__(name: str):
                 auth=os.environ.get("MORTGAGEMATE_AUTH", "on").strip().lower() != "off",  # logins are ON unless explicitly off
                 cors_origins=[o.strip() for o in os.environ.get("MORTGAGEMATE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()],
                 secure_cookie=os.environ.get("MORTGAGEMATE_COOKIE_SECURE", "").lower() == "on",
+                allow_signup=os.environ.get("MORTGAGEMATE_SIGNUP", "on").strip().lower() != "off",  # anyone may sign up unless "off"
                 webhook_secret=os.environ.get("MORTGAGEMATE_WEBHOOK_SECRET") or None,
                 # The background sender is opt-in: MORTGAGEMATE_WORKER=on
                 worker_interval=10.0 if os.environ.get("MORTGAGEMATE_WORKER", "").lower() == "on" else None,

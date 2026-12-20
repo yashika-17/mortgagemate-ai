@@ -36,9 +36,9 @@ export function bytes(size: number): string {
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?";
 
-export const STATUS_TONE: Record<string, "green" | "amber" | "red" | "blue" | "gray"> = {
+export const STATUS_TONE: Record<string, "green" | "amber" | "red" | "blue" | "gray" | "indigo"> = {
   OK: "green", NEEDS_REVIEW: "amber", UNREADABLE: "red",
   pending: "amber", approved: "green", rejected: "gray", superseded: "gray",
-  queued: "blue", sending: "blue", sent: "green", failed: "red", uncertain: "amber",
+  queued: "blue", sending: "blue", sent: "green", preview: "indigo", failed: "red", uncertain: "amber",
   ok: "green", needs_review: "amber", not_run: "gray",
 };

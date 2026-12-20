@@ -57,6 +57,7 @@ export default function Drafts() {
 
 function DraftPanel({ draft, onDecided }: { draft: Draft; onDecided: () => void }) {
   const toast = useToast();
+  const { isMember } = useSession();
   const borrower = useLoad(() => api.get<Borrower>(`/borrowers/${draft.borrower_id}`), [draft.borrower_id]);
   const [body, setBody] = useState(draft.body);
   const [confirming, setConfirming] = useState(false);
@@ -72,7 +73,7 @@ function DraftPanel({ draft, onDecided }: { draft: Draft; onDecided: () => void 
     setBusy(true); setProblem("");
     try {
       await api.post(`/drafts/${draft.draft_id}/approve`, edited ? { edited_body: body } : {});
-      toast("success", email ? `Approved. The message is on its way to ${email}.` : "Approved, but there is no email address on file, so it cannot be sent yet.");
+      toast("success", isMember ? "Approved. See it under Message previews (free accounts never send real e-mail)." : email ? `Approved. The message is on its way to ${email}.` : "Approved, but there is no email address on file, so it cannot be sent yet.");
       setConfirming(false); onDecided();
     } catch (e) { setProblem(errorText(e)); setConfirming(false); } finally { setBusy(false); }
   }
@@ -91,7 +92,7 @@ function DraftPanel({ draft, onDecided }: { draft: Draft; onDecided: () => void 
         </div>
 
         {problem && <div style={{ marginBottom: 14 }}><Callout tone="red" icon={<AlertTriangle size={18} />} title="This message could not be approved">{problem}</Callout></div>}
-        {pending && borrower.data && !email && <div style={{ marginBottom: 14 }}><Callout tone="amber" title="No email address on file">You can approve it, but it will wait in "Sent messages" until you add an address to {borrower.data.name}.</Callout></div>}
+        {pending && !isMember && borrower.data && !email && <div style={{ marginBottom: 14 }}><Callout tone="amber" title="No email address on file">You can approve it, but it will wait in "Sent messages" until you add an address to {borrower.data.name}.</Callout></div>}
 
         <div className="email">
           <div className="meta"><b>To</b><span>{borrower.data ? `${borrower.data.name} ${email ? `<${email}>` : "(no email)"}` : "…"}</span><b>Subject</b><span>{draft.subject}</span></div>
@@ -105,7 +106,7 @@ function DraftPanel({ draft, onDecided }: { draft: Draft; onDecided: () => void 
         {pending ? (
           <div className="row" style={{ marginTop: 18, justifyContent: "flex-end" }}>
             <Button icon={<ThumbsDown size={16} />} onClick={() => setRejecting(true)}>Reject</Button>
-            <Button variant="primary" icon={<Send size={16} />} onClick={() => setConfirming(true)} disabled={!body.trim()}>Approve and send</Button>
+            <Button variant="primary" icon={<Send size={16} />} onClick={() => setConfirming(true)} disabled={!body.trim()}>{isMember ? "Approve" : "Approve and send"}</Button>
           </div>
         ) : (
           <p className="muted small" style={{ marginTop: 14 }}>{draft.status === "approved" ? "Approved" : "Rejected"} by {draft.decided_by} on {when(draft.decided_at)}{draft.decision_reason ? `: "${draft.decision_reason}"` : ""}</p>
@@ -127,9 +128,9 @@ function DraftPanel({ draft, onDecided }: { draft: Draft; onDecided: () => void 
       </div>
 
       {confirming && (
-        <Confirm title="Send this message?" confirmText="Approve and send" onCancel={() => setConfirming(false)} onConfirm={approve} busy={busy}>
-          <p>This approves the message{edited ? " with your changes" : ""} for <b>{borrower.data?.name}</b>{email ? <> and emails it to <b>{email}</b></> : null}.</p>
-          <p className="muted small">An approved message cannot be taken back. A real email may be sent.</p>
+        <Confirm title={isMember ? "Approve this message?" : "Send this message?"} confirmText={isMember ? "Approve" : "Approve and send"} onCancel={() => setConfirming(false)} onConfirm={approve} busy={busy}>
+          <p>This approves the message{edited ? " with your changes" : ""} for <b>{borrower.data?.name}</b>{!isMember && email ? <> and emails it to <b>{email}</b></> : null}.</p>
+          <p className="muted small">{isMember ? "This is a free account, so nothing is e-mailed. You will see the message under Message previews." : "An approved message cannot be taken back. A real email may be sent."}</p>
         </Confirm>
       )}
       {rejecting && (

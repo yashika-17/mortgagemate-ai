@@ -10,7 +10,7 @@ export default function Team() {
   const admin = user?.role === "admin";
   return (
     <>
-      <PageHeader title={admin ? "Team and settings" : "My account"} subtitle={admin ? "Who can sign in, and how messages are sent." : "Your sign-in."} />
+      <PageHeader title={admin ? "Team and settings" : "My account"} subtitle={admin ? "Who can sign in, and how messages are sent." : `Signed in as ${user?.email ?? ""}`} />
       <div className="stack">
         {admin && <MailCard />}
         {admin && <People meId={user!.user_id} />}
@@ -48,6 +48,11 @@ function People({ meId }: { meId: string }) {
   const users = useLoad(() => api.get<User[]>("/users"), []);
   const [adding, setAdding] = useState(false);
 
+  async function changeRole(u: User, role: string) {
+    try { await api.patch(`/users/${u.user_id}`, { role }); toast("success", `${u.name} is now ${role === "member" ? "a member" : role === "admin" ? "an administrator" : "a reviewer"}.`); users.reload(); }
+    catch (e) { toast("error", errorText(e)); }
+  }
+
   async function toggle(u: User) {
     try { await api.patch(`/users/${u.user_id}`, { active: !u.active }); toast("success", u.active ? `${u.name} can no longer sign in.` : `${u.name} can sign in again.`); users.reload(); }
     catch (e) { toast("error", errorText(e)); }
@@ -60,7 +65,7 @@ function People({ meId }: { meId: string }) {
           <tbody>{users.data.map((u) => (
             <tr key={u.user_id}>
               <td><div className="person"><Avatar name={u.name} /><div><strong>{u.name}{u.user_id === meId ? " (you)" : ""}</strong><span>{u.email}</span></div></div></td>
-              <td><Badge tone={u.role === "admin" ? "indigo" : "gray"} dot={false}>{u.role === "admin" ? "Administrator" : "Reviewer"}</Badge></td>
+              <td>{u.user_id === meId ? <Badge tone="indigo" dot={false}>Administrator</Badge> : <select aria-label={`Role of ${u.name}`} value={u.role} onChange={(e) => changeRole(u, e.target.value)} style={{ width: "auto" }}><option value="member">Member (own files only)</option><option value="reviewer">Reviewer</option><option value="admin">Administrator</option></select>}</td>
               <td>{u.active ? <Badge tone="green">Active</Badge> : <Badge tone="gray">Deactivated</Badge>}</td>
               <td className="num">{u.user_id !== meId && <Button onClick={() => toggle(u)}>{u.active ? "Deactivate" : "Reactivate"}</Button>}</td>
             </tr>))}</tbody>
@@ -86,7 +91,7 @@ function AddPerson({ onClose, onDone }: { onClose: () => void; onDone: () => voi
         {error && <div className="callout callout-red" role="alert">{error}</div>}
         <Field label="Name"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus /></Field>
         <Field label="Email (used to sign in)"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></Field>
-        <Field label="Role" hint="Reviewers check files and approve messages. Administrators also manage people."><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="reviewer">Reviewer</option><option value="admin">Administrator</option></select></Field>
+        <Field label="Role" hint="Reviewers see all files and send real e-mail. Administrators also manage people. Members see only their own files."><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="reviewer">Reviewer</option><option value="admin">Administrator</option><option value="member">Member (own files only)</option></select></Field>
         <Field label="First password" hint="At least 10 characters. Tell them to change it after signing in."><input type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={10} /></Field>
         <div className="row" style={{ justifyContent: "flex-end" }}><Button variant="ghost" type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" busy={busy}>Add person</Button></div>
       </form>

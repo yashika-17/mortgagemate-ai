@@ -31,7 +31,8 @@ Built in 12 sprints. Sprints 0-10 and the React dashboard (11) are done; see [SP
 | 9 | Integrations and automation: approved messages go through an outbox (retries, never twice) to a safe test inbox; reminders as new drafts; a signed, replay-proof webhook; a background worker | done |
 | 10 | Staff logins (hashed passwords, revocable sessions, lockout, roles), dashboard numbers, search, security headers, access log; approvals record who really approved | done |
 | 11 | React dashboard: login, overview, borrowers, document upload and preview, message review and approval, sent messages, policy Q&A, team | done |
-| 12 | Deployment (Docker), final polish | planned |
+| 12a | Self sign-up and data separation: anyone can create an account; a self-signed-up member sees only their own files, and their approved messages are previews that are never e-mailed | done |
+| 12b | Sign in with Google, deployment (Docker, a public demo on fake data), final polish | planned |
 
 ## What works today
 
@@ -169,6 +170,17 @@ uvicorn app.main:app --port 8000      # then open http://127.0.0.1:8000
 Pages: Dashboard (what needs a person today), Message review (edit, approve or reject; approval names the address it goes to), Borrowers (search, filters, add), a borrower's file (documents with drag-and-drop upload and preview, "Read with AI", "Check file and draft a message"), Sent messages (retry failed ones), Ask the policies, Team and settings (admin: people, mail status, password).
 
 For front-end work use `cd frontend; npm run dev` (hot reload on port 5173, talks to the server on 8000). `npm test` runs the front-end tests. The site uses no outside fonts, scripts or trackers.
+
+### Accounts: who can do what
+
+| | Member (signs up by themselves) | Reviewer | Admin |
+|---|---|---|---|
+| Sees | only the files they created | all files | all files |
+| Upload, scan, draft, approve | yes (own files) | yes | yes |
+| Approved message | a **preview**, never e-mailed | really e-mailed | really e-mailed |
+| Manage people, mail settings | no | no | yes |
+
+Why members never send real e-mail: nobody has proved that the address they typed is theirs, so otherwise anyone could make this system e-mail a stranger. A member may create up to 25 files; ids are made by the server so nobody can probe for other people's files; a file you may not see answers "not found", the same as a file that does not exist. At most 20 new accounts are accepted per hour. `MORTGAGEMATE_SIGNUP=off` closes sign-up. An admin can promote a member to reviewer on the Team page.
 
 ## Documentation
 

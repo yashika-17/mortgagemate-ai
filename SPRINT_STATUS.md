@@ -98,8 +98,13 @@
 - Verified: type-checked build, 19 front-end tests, and every main page driven in a real browser against a real server with a real login (check file, approve, send, outbox, policy, team). CI builds and tests the front end on every push.
 - Not done: Docker, a screen reader pass, a phone-sized layout review, end-to-end browser tests in CI.
 
+### Sprint 12a: self sign-up and data separation (done, 2026-12-21)
+- Sign-up page (name, e-mail, password) that logs the person straight in; always a "member" role, never a chosen role. Each borrower file has an owner; a member sees only their own files, drafts, outbox and counts, and a file they may not see answers 404 like a missing one. A member's approved message is a preview and is never e-mailed (also when the worker re-queues it after a crash). Server-made ids, 25 files per member, 20 sign-ups per hour, admin can promote.
+- Verified: 7 new safety rules each broken on purpose and a test failed each time; migration 0008 up/down/up; live run on a real server (22 checks, including a restart); sign-up and a member's dashboard seen in a real browser.
+- Not done: e-mail verification (so members cannot send real mail), password reset by e-mail, per-IP sign-up limit (the limit is global), Sign in with Google.
+
 ## Current sprint
-**Sprint 12: deployment and final polish** (not started)
+**Sprint 12b: Sign in with Google and deployment** (not started)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
@@ -133,4 +138,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 12: Dockerfile, deployment notes, final polish.
+Sprint 12b: Sign in with Google (needs a Google OAuth client ID from the owner), Dockerfile, deployment, final polish.

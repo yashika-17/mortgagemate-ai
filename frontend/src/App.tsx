@@ -12,7 +12,7 @@ import { useSession } from "./session";
 import { Avatar } from "./ui";
 
 export default function App() {
-  const { user, counts, logout, authEnabled } = useSession();
+  const { user, counts, logout, authEnabled, isMember } = useSession();
   if (!user) return <Login />;
 
   const failed = (counts?.outbox.failed ?? 0) + (counts?.outbox.uncertain ?? 0);
@@ -32,7 +32,7 @@ export default function App() {
           {link("/", <LayoutDashboard size={18} />, "Dashboard")}
           {link("/review", <Inbox size={18} />, "Message review", counts?.drafts_pending)}
           {link("/borrowers", <Users size={18} />, "Borrowers")}
-          {link("/outbox", <Send size={18} />, "Sent messages", failed)}
+          {link("/outbox", <Send size={18} />, isMember ? "Message previews" : "Sent messages", failed)}
           <div className="nav-label">Help</div>
           {link("/policy", <MessageSquareText size={18} />, "Ask the policies")}
           {link("/team", <UsersRound size={18} />, user.role === "admin" ? "Team & settings" : "My account")}

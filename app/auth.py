@@ -8,7 +8,8 @@ THE IDEAS, simply:
     the token, so a stolen database cannot be used to log in either. Logging out deletes it on the server.
   * 5 wrong passwords lock the account for 15 minutes, which makes guessing pointless. The error message
     never says whether the e-mail or the password was wrong.
-  * Roles: "reviewer" (checks files, approves messages) and "admin" (also adds and removes people).
+  * Roles: "member" (signed up by themselves: sees ONLY their own files; messages are previews, never e-mailed),
+    "reviewer" (checks all files, approves messages) and "admin" (also adds and removes people).
 """
 
 import hashlib
@@ -20,7 +21,8 @@ from datetime import datetime, timedelta, timezone
 from app.models import is_valid_email
 from app.store import DuplicateUserError, StaffSession, StaffUser
 
-ROLES = ("reviewer", "admin")
+ROLES = ("member", "reviewer", "admin")
+STAFF_ROLES = ("reviewer", "admin")  # "member" = someone who signed up by themselves: sees only their own files
 MIN_PASSWORD_LENGTH = 10
 SESSION_HOURS = 8
 MAX_FAILED_LOGINS = 5
@@ -102,6 +104,15 @@ class Auth:
         if problem:
             raise ValueError(problem)
         return self.store.add_user(StaffUser(email=email, name=name.strip(), role=role, password_hash=hash_password(password)))
+
+    def sign_up(self, email: str, name: str, password: str) -> StaffUser:
+        """Self sign-up. Always a plain "member": nobody can make themselves staff."""
+        return self.create_user(email, name, "member", password)
+
+    def set_role(self, user_id: str, role: str) -> None:
+        if role not in ROLES:
+            raise ValueError(f"the role must be one of {ROLES}")
+        self.store.update_user(user_id, role=role)
 
     def login(self, email: str, password: str, now: datetime | None = None) -> Login:
         now = now or datetime.now(timezone.utc)

@@ -1,10 +1,12 @@
-import { CheckCircle2, Home, LogIn } from "lucide-react";
+import { CheckCircle2, Home, LogIn, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSession } from "../session";
 import { Button, Field, errorText } from "../ui";
 
 export default function Login() {
-  const { login } = useSession();
+  const { login, signup } = useSession();
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,7 +15,7 @@ export default function Login() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setError("");
-    try { await login(email, password); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    try { if (mode === "signup") await signup(name, email, password); else await login(email, password); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
   return (
@@ -33,12 +35,15 @@ export default function Login() {
       </section>
       <section className="login-form">
         <form onSubmit={submit}>
-          <div><h1>Welcome back</h1><p className="muted">Sign in to review loan files.</p></div>
+          <div><h1>{mode === "login" ? "Welcome back" : "Create your account"}</h1><p className="muted">{mode === "login" ? "Sign in to review loan files." : "Free. Try it with your own practice files."}</p></div>
           {error && <div className="callout callout-red" role="alert">{error}</div>}
-          <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></Field>
-          <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Field>
-          <Button variant="primary" type="submit" busy={busy} icon={<LogIn size={16} />}>Sign in</Button>
-          <p className="muted small">No account yet? An administrator creates accounts. The first one is made with <span className="mono">python -m app.create_user</span>.</p>
+          {mode === "signup" && <Field label="Your name"><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus /></Field>}
+          <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={mode === "login"} /></Field>
+          <Field label="Password"><input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === "signup" ? 10 : undefined} /></Field>
+          {mode === "signup" && <p className="muted small">At least 10 characters. Your account only ever sees the files <b>you</b> create. Messages you approve are shown as previews and are never e-mailed.</p>}
+          <Button variant="primary" type="submit" busy={busy} icon={mode === "login" ? <LogIn size={16} /> : <UserPlus size={16} />}>{mode === "login" ? "Sign in" : "Create account"}</Button>
+          <p className="muted small">{mode === "login" ? "New here? " : "Already have an account? "}
+            <button type="button" className="link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>
         </form>
       </section>
     </div>
