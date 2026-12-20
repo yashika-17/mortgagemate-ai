@@ -26,6 +26,33 @@ jobs:
       - run: npm test         # unit tests for the formatting helpers, the server-talking layer and key widgets
       - run: npm run build    # type-checks everything (tsc --noEmit), then builds the site
 
+  docker:
+    # Builds the real deployment image and starts it, so a broken Dockerfile is caught here and not on the host.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t mortgagemate .
+      - name: start the container and use it
+        run: |
+          docker run -d --name mm -p 8000:8000 \
+            -e MORTGAGEMATE_ADMIN_EMAIL=ci@example.test \
+            -e MORTGAGEMATE_ADMIN_PASSWORD=ci-throwaway-password \
+            mortgagemate
+          for i in $(seq 1 60); do curl -fs localhost:8000/health && break; sleep 2; done
+          curl -fs localhost:8000/health
+          echo; echo "--- the website is served:"; curl -fs localhost:8000/ | grep -q "<div id=\"root\">"
+          echo "--- no login = refused:"; test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/borrowers)" = "401"
+          echo "--- the admin made from settings can log in:"
+          curl -fs -c jar -H 'content-type: application/json' -d '{"email":"ci@example.test","password":"ci-throwaway-password"}' localhost:8000/auth/login
+          echo; echo "--- and sees the sample data:"
+          curl -fs -b jar localhost:8000/dashboard
+          echo; echo "--- a stranger can sign up and sees nothing:"
+          curl -fs -c jar2 -H 'content-type: application/json' -d '{"name":"Ann","email":"ann@example.test","password":"another-throwaway-pass"}' localhost:8000/auth/signup
+          curl -fs -b jar2 localhost:8000/borrowers | grep -q '"total":0'
+      - name: container logs (if anything failed)
+        if: failure()
+        run: docker logs mm
+
   pytest:
     runs-on: ubuntu-latest   # a fresh Linux machine GitHub lends us for a few minutes
 

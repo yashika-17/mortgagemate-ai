@@ -1,0 +1,22 @@
+# Keep the image small and keep private things OUT of it.
+.git
+.github
+.env
+.env.*
+!.env.example
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+*.db
+*.sqlite3
+tests
+docs
+*.md
+frontend/node_modules
+frontend/dist
+data/real
+data/uploads
+data/test_inbox
+data/vectorstore

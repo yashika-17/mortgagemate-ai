@@ -103,8 +103,14 @@
 - Verified: 7 new safety rules each broken on purpose and a test failed each time; migration 0008 up/down/up; live run on a real server (22 checks, including a restart); sign-up and a member's dashboard seen in a real browser.
 - Not done: e-mail verification (so members cannot send real mail), password reset by e-mail, per-IP sign-up limit (the limit is global), Sign in with Google.
 
+### Sprint 12b: deployment packaging (done, 2026-12-21)
+- `Dockerfile` (stage 1 builds the React site, stage 2 is the Python server with the OCR program, a non-root user, a health check, migrations on start), `.dockerignore` (no secrets, no real data), `render.yaml` (Render blueprint; secrets asked for in the dashboard), `docs/DEPLOYMENT.md` (step by step: Neon database + Render app).
+- Hosted database addresses (`postgres://`) are understood; the first admin is created from settings, once, and never resets a password.
+- Verified: new tests (21); the same start-up steps run locally (migrate, start with the proxy flags, site served, 401 without login, admin from settings logs in, a stranger signs up and sees nothing); CI now builds the real image and runs the same checks inside the container.
+- Not verified here: Docker itself (not installed on this computer; CI is the check) and the live hosting (needs your Render and Neon accounts).
+
 ## Current sprint
-**Sprint 12b: Sign in with Google and deployment** (not started)
+**Sprint 12c: Sign in with Google** (not started; needs a Google OAuth client ID and the live web address)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
@@ -138,4 +144,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 12b: Sign in with Google (needs a Google OAuth client ID from the owner), Dockerfile, deployment, final polish.
+Sprint 12c: Sign in with Google (needs a Google OAuth client ID and the live web address), final polish.

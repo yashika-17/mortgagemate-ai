@@ -22,8 +22,18 @@ def get_database_url() -> str:
     return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
+def normalize_url(url: str) -> str:
+    """Hosting companies hand out "postgres://..." or "postgresql://...". We use the psycopg driver, which SQLAlchemy
+    names "postgresql+psycopg://", so rewrite the front of the address (the rest is untouched)."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def make_engine(url: str) -> Engine:
     """Create the "engine": the object that owns the connections to the database."""
+    url = normalize_url(url)
     options: dict = {}
 
     if url.startswith("sqlite"):

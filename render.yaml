@@ -1,0 +1,23 @@
+# One-click setup for Render (render.com): "New > Blueprint" and pick this repository.
+# Secrets are NOT in this file: the lines marked `sync: false` are asked for in Render's dashboard.
+services:
+  - type: web
+    name: mortgagemate
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL            # from a free hosted PostgreSQL (see docs/DEPLOYMENT.md)
+        sync: false
+      - key: MORTGAGEMATE_ADMIN_EMAIL
+        sync: false
+      - key: MORTGAGEMATE_ADMIN_PASSWORD
+        sync: false
+      - key: MORTGAGEMATE_COOKIE_SECURE   # the site is served over HTTPS
+        value: "on"
+      - key: MORTGAGEMATE_MAIL            # a public demo never sends real e-mail
+        value: file
+      - key: MORTGAGEMATE_LLM
+        value: "off"
+      - key: MORTGAGEMATE_WORKER
+        value: "off"

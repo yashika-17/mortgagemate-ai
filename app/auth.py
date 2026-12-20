@@ -74,6 +74,19 @@ def password_problem(password: str, email: str = "") -> str | None:
     return None
 
 
+def bootstrap_admin(store, email: str | None, password: str | None, name: str | None = None) -> StaffUser | None:
+    """Make the first administrator from settings, for a server where nobody can open a terminal (a web host).
+
+    Does nothing when the settings are empty or that e-mail already has an account, so it is safe on every start.
+    A bad e-mail or a weak password stops the server with a clear message, instead of starting with no way in.
+    """
+    if not email or not password:
+        return None
+    if store.get_user_by_email(clean_email(email)) is not None:
+        return None
+    return Auth(store).create_user(email, (name or "Administrator").strip() or "Administrator", "admin", password)
+
+
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 

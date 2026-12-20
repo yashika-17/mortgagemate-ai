@@ -32,7 +32,8 @@ Built in 12 sprints. Sprints 0-10 and the React dashboard (11) are done; see [SP
 | 10 | Staff logins (hashed passwords, revocable sessions, lockout, roles), dashboard numbers, search, security headers, access log; approvals record who really approved | done |
 | 11 | React dashboard: login, overview, borrowers, document upload and preview, message review and approval, sent messages, policy Q&A, team | done |
 | 12a | Self sign-up and data separation: anyone can create an account; a self-signed-up member sees only their own files, and their approved messages are previews that are never e-mailed | done |
-| 12b | Sign in with Google, deployment (Docker, a public demo on fake data), final polish | planned |
+| 12b | Deployment: Dockerfile (builds the site and the server into one image), Render + Neon setup on free plans, first admin from settings, CI builds and starts the image | done (the live site is up only once you follow docs/DEPLOYMENT.md) |
+| 12c | Sign in with Google, final polish | planned |
 
 ## What works today
 
@@ -193,6 +194,7 @@ Why members never send real e-mail: nobody has proved that the address they type
 | [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md) | Questions and how to explain the project |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, when |
 | [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | Every file explained in plain words |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Putting a public demo on the internet, step by step |
 
 ## Sending (Sprint 9)
 

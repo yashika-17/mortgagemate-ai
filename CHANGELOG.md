@@ -2,6 +2,11 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 12b: deployment
+### Added
+- `Dockerfile`, `.dockerignore`, `render.yaml`, `docs/DEPLOYMENT.md`; CI job `docker` builds the image, starts it, and checks health, the site, login refusal, the admin from settings, and sign-up.
+- `MORTGAGEMATE_ADMIN_EMAIL` / `_PASSWORD` / `_NAME`: the first administrator, made on start (once). `MORTGAGEMATE_SIGNUP=off` closes sign-up. `postgres://` addresses are accepted. `tests/test_deploy.py`.
+
 ## Sprint 12a: self sign-up and data separation
 ### Added
 - `POST /auth/signup` (public): creates a "member" and logs them in. New role `member`; `STAFF_ROLES = reviewer, admin`.

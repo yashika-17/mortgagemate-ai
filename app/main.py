@@ -31,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from app.agent import build_agent, is_out_of_date, run_agent
-from app.auth import COOKIE_NAME, SESSION_HOURS, STAFF_ROLES, Auth, AuthError
+from app.auth import COOKIE_NAME, SESSION_HOURS, STAFF_ROLES, Auth, AuthError, bootstrap_admin
 from app.borrower_message import wording_problems
 from app.documents import analyze_document
 from app.extraction import tesseract_ocr
@@ -774,9 +774,12 @@ def __getattr__(name: str):
     if name == "app":
         if _server_app is None:
             load_llm_settings()
+            store = store_from_environment()
+            # A web host has no terminal: the first administrator comes from settings (only if that e-mail has no account yet).
+            bootstrap_admin(store, os.environ.get("MORTGAGEMATE_ADMIN_EMAIL"), os.environ.get("MORTGAGEMATE_ADMIN_PASSWORD"), os.environ.get("MORTGAGEMATE_ADMIN_NAME"))
             _server_app = create_app(
                 seed=True,
-                store=store_from_environment(),
+                store=store,
                 llm=llm_from_environment(),
                 mailer=mailer_from_environment(),
                 auth=os.environ.get("MORTGAGEMATE_AUTH", "on").strip().lower() != "off",  # logins are ON unless explicitly off
