@@ -93,8 +93,13 @@
 - Verified: every new guard broken on purpose (no login check, admin check, typed-name override, lockout, inactive account, password change) and a test failed each time; live run on a real server with a real cookie (refused, wrong password, login, dashboard, logout, refused again).
 - Not done: login rate limit per IP (only per account); no password reset by e-mail (an admin can create a new account); Docker not installed locally.
 
+### Sprint 11: the React dashboard (done, 2026-12-20)
+- Login, dashboard, borrowers (search, filters, add), borrower file (upload by drag-and-drop, preview, Read with AI, draft a message), message review with a confirmation naming the address, sent messages with retry, policy Q&A, team and settings. Served by the same server.
+- Verified: type-checked build, 19 front-end tests, and every main page driven in a real browser against a real server with a real login (check file, approve, send, outbox, policy, team). CI builds and tests the front end on every push.
+- Not done: Docker, a screen reader pass, a phone-sized layout review, end-to-end browser tests in CI.
+
 ## Current sprint
-**Sprint 11: the React dashboard** (not started)
+**Sprint 12: deployment and final polish** (not started)
 
 ### To do
 - [ ] Open comprehension questions (Sprint 3: why check a file's real bytes; Sprint 4: why a database `UNIQUE` rule instead of checking in Python first; Sprint 5: why store a mismatched document and flag it instead of rejecting the upload; Sprint 6: why does Python re-check a value the LLM already returned in a schema-valid answer).
@@ -128,4 +133,4 @@ Sprint 4: 1,124 passed locally; start/stop/restart persistence checked on a real
 - Repository is public on GitHub: yashika-17/mortgagemate-ai.
 
 ## Next steps
-Sprint 10 (production hardening: logins for reviewers, logging, limits, secrets, deployment).
+Sprint 12: Dockerfile, deployment notes, final polish.

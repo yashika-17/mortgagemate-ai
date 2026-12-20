@@ -10,6 +10,22 @@ on:
   pull_request:
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test         # unit tests for the formatting helpers, the server-talking layer and key widgets
+      - run: npm run build    # type-checks everything (tsc --noEmit), then builds the site
+
   pytest:
     runs-on: ubuntu-latest   # a fresh Linux machine GitHub lends us for a few minutes
 

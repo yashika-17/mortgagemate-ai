@@ -14,7 +14,7 @@ human-in-the-loop workflow agent.
 
 ## Status
 
-Built in 12 sprints. Sprints 0-8 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
+Built in 12 sprints. Sprints 0-10 and the React dashboard (11) are done; see [SPRINT_STATUS.md](SPRINT_STATUS.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 | Sprint | What it added | State |
 |--------|---------------|-------|
@@ -29,7 +29,9 @@ Built in 12 sprints. Sprints 0-8 are done; see [SPRINT_STATUS.md](SPRINT_STATUS.
 | 7 | Policy Q&A (RAG): 9 fictional policies, hybrid search (BM25 + small local embeddings), answers whose every citation is checked by Python, "not found" instead of guessing, held-out retrieval evaluation | done |
 | 8 | Workflow agent (LangGraph): reads new documents, finds gaps, looks up the policy, drafts ONE message to the borrower, checks it, and waits for a person to approve, edit or reject | done |
 | 9 | Integrations and automation: approved messages go through an outbox (retries, never twice) to a safe test inbox; reminders as new drafts; a signed, replay-proof webhook; a background worker | done |
-| 10-11 | production hardening, React dashboard | planned |
+| 10 | Staff logins (hashed passwords, revocable sessions, lockout, roles), dashboard numbers, search, security headers, access log; approvals record who really approved | done |
+| 11 | React dashboard: login, overview, borrowers, document upload and preview, message review and approval, sent messages, policy Q&A, team | done |
+| 12 | Deployment (Docker), final polish | planned |
 
 ## What works today
 
@@ -126,7 +128,7 @@ No real photograph has been tested. Real phone photos will fail in ways the gene
   or a small addition. Seen with a real model: it wrote "such as a marriage certificate" next to a genuine quote that never says so.
 - **The message checks are rules, not understanding.** They check numbers, required words and forbidden words. A message can pass and still
   read badly or bend a meaning, which is why a person must approve it. Reading 20 real messages by eye found two problems the checks had missed.
-- **No login yet.** The reviewer's name on an approval is whatever the caller types. Real identities come with Sprint 10.
+- **Logins have no per-IP limit and no e-mailed password reset** (an admin makes a new account instead).
 - **One real model, one run, small clean samples.** Groq's gpt-oss-120b was tested; Claude is supported in code but has never been called
   (no Claude API key). Model answers on damaged or real documents have not been measured.
 - The upload endpoint accepts only PDF, PNG or JPEG whose first bytes match their label (415 otherwise). The pipeline itself also copes with mislabelled files.
@@ -150,6 +152,23 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item .env.example .env   # then fill in values; .env is never committed
 ```
+
+## The dashboard (Sprint 11)
+
+A React + TypeScript site in `frontend/`. The server serves the built site, so there is one address to open.
+
+```powershell
+# one time: build the site (needs Node 20+)
+cd frontend; npm install; npm run build; cd ..
+# one time: make the first administrator (the password is typed at a hidden prompt)
+python -m app.create_user you@example.com "Your Name" admin
+# every time
+uvicorn app.main:app --port 8000      # then open http://127.0.0.1:8000
+```
+
+Pages: Dashboard (what needs a person today), Message review (edit, approve or reject; approval names the address it goes to), Borrowers (search, filters, add), a borrower's file (documents with drag-and-drop upload and preview, "Read with AI", "Check file and draft a message"), Sent messages (retry failed ones), Ask the policies, Team and settings (admin: people, mail status, password).
+
+For front-end work use `cd frontend; npm run dev` (hot reload on port 5173, talks to the server on 8000). `npm test` runs the front-end tests. The site uses no outside fonts, scripts or trackers.
 
 ## Documentation
 

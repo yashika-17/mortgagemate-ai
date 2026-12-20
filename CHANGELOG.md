@@ -2,6 +2,12 @@
 
 Format: newest first. One entry per meaningful change.
 
+## Sprint 11: React dashboard
+### Added
+- `frontend/` (React, TypeScript, Vite): login, dashboard, borrowers, borrower file with document upload and preview, message review and approval, sent messages and retry, policy Q&A, team and settings. Hand-written design system, no outside fonts or scripts. 19 tests (`npm test`). CI job `frontend` runs `npm ci`, tests and build.
+### Changed
+- `.gitignore`: `frontend/node_modules/`, `frontend/dist/`.
+
 ## Sprint 10: staff logins and an API ready for a dashboard
 ### Added
 - `app/auth.py`: scrypt-hashed passwords, random session tokens stored only as hashes, 8-hour sessions, lock for 15 minutes after 5 wrong passwords, same error for every kind of wrong login, roles `reviewer` / `admin`. `python -m app.create_user` makes the first admin (password typed at a hidden prompt).
