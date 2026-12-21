@@ -193,7 +193,8 @@ Why members never send real e-mail: nobody has proved that the address they type
 | [LEARNING_NOTES.md](LEARNING_NOTES.md) | Concepts learned, in my own words |
 | [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md) | Questions and how to explain the project |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, when |
-| [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | Every file explained in plain words |
+| [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | Start here: the goal, every sprint, and why each technology was chosen |
+| [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | Every file of Sprints 0 to 8 explained in plain words |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Putting a public demo on the internet, step by step |
 
 ## Sending (Sprint 9)

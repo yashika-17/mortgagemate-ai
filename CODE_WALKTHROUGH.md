@@ -4,6 +4,10 @@
 project and how the parts fit together. Nothing is assumed. Every new word is explained the
 first time it appears, and there is a glossary at the end.
 
+**Scope:** this file explains the code of Sprints 0 to 8 in detail. For the *why* of every sprint and every
+technology choice, and for Sprints 9 to 12 (sending, logins, the dashboard, sign-up, deployment), read
+[PROJECT_GUIDE.md](PROJECT_GUIDE.md).
+
 **How to use it:** read Parts 1-3 first (about 20 minutes). They give you the whole picture.
 Then use Parts 4-8 as a reference: look up a file when you want to know exactly what is in it.
 Every code block marked "From `file`" is copied from the real file.
@@ -68,10 +72,11 @@ of the project: **an AI assistant flags, a human decides.**
 
 ### Where we are
 
-Sprints 0-4 are done. That is everything on the right-hand side of the picture: the rules, the
-clean data format, a web API, and a real database. The left-hand side (OCR, AI, RAG, agent) comes
-next, and it plugs into what we already built. That is why we built the right side first: the AI
-parts need somewhere to put their results and rules to check them against.
+This picture shows the plan as it stood after Sprint 4: the right-hand side (rules, clean data, a web API, a
+real database) was built first, because the AI parts need somewhere to put their results and rules to check them
+against. Since then everything has been built and deployed: OCR (Sprint 5), AI extraction (6, 6.5), policy Q&A
+(7), the agent (8), sending and webhooks (9), logins (10), the React dashboard (11), sign-up and a live website
+(12). Sprints 0 to 8 are explained in this file; Sprints 9 to 12 are in [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
 
 ---
 
